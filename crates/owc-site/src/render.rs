@@ -873,6 +873,7 @@ mod tests {
                         },
                     ],
                     types: vec!["length".to_string()],
+                    inline_types: Vec::new(),
                     specifications: vec![Specification {
                         name: "CSS Display Module Level 3".to_string(),
                         url: "https://www.w3.org/TR/css-display-3/".to_string(),
@@ -1067,6 +1068,7 @@ mod tests {
                 },
             ],
             types: vec!["color".to_string()],
+            inline_types: Vec::new(),
             specifications: Vec::new(),
             rev: None,
             orinium: OriniumSupport::new(SupportStatus::Supported),

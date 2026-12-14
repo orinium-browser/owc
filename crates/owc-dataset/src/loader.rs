@@ -108,13 +108,46 @@ impl Loader {
 
         let mut namespaces = Vec::with_capacity(names.len());
         for name in names {
-            let types = self.load_types(&name, schemas.ty.as_ref())?;
-            let type_names: BTreeSet<&str> = types
-                .iter()
-                .map(|css_type| css_type.name.as_str())
-                .collect();
+            let mut types = self.load_types(&name, schemas.ty.as_ref())?;
+            let mut all_type_names: Vec<String> =
+                types.iter().map(|css_type| css_type.name.clone()).collect();
+
+            // Pre-scan property files for inline type definitions, so their
+            // names are available when validating property type references.
+            let property_files = self.record_files(&name, "properties")?;
+            for path in &property_files {
+                let source = self.read(path, "read property file")?;
+                let document: toml::Value = self.parse(&source, path)?;
+                if let Some(inline_types) = document.get("inline_types") {
+                    if let Some(arr) = inline_types.as_array() {
+                        for item in arr {
+                            if let Some(type_name) = item.get("name").and_then(|v| v.as_str()) {
+                                all_type_names.push(type_name.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+
+            let type_names: BTreeSet<&str> = all_type_names.iter().map(|s| s.as_str()).collect();
 
             let properties = self.load_properties(&name, schemas.property.as_ref(), &type_names)?;
+
+            // Merge inline types from properties into the namespace type list,
+            // skipping names that already have a dedicated type file.
+            let mut inline_types: Vec<CssType> = Vec::new();
+            for property in &properties {
+                inline_types.extend(property.inline_types.clone());
+            }
+            inline_types.sort_by(|left, right| left.name.cmp(&right.name));
+            inline_types.dedup_by(|left, right| left.name == right.name);
+            for inline_type in inline_types {
+                if !types.iter().any(|t| t.name == inline_type.name) {
+                    types.push(inline_type);
+                }
+            }
+            types.sort_by(|left, right| left.name.cmp(&right.name));
+
             let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
             namespaces.push(Namespace::new(
                 name,

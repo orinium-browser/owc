@@ -90,13 +90,124 @@
       }
     },
     "types": {
-      "description": "Names of the value types that the property accepts. Each name must match a file in data/css/types/.",
+      "description": "Names of the value types that the property accepts. Each name must match a file in data/css/types/ or an inline type defined in inline_types.",
       "type": "array",
       "uniqueItems": true,
       "items": {
         "type": "string",
         "minLength": 1,
         "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
+    },
+    "inline_types": {
+      "description": "Value types defined inline in this property file, for types that have no dedicated file in data/css/types/.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "description",
+          "syntax",
+          "values"
+        ],
+        "properties": {
+          "name": {
+            "description": "Type name without angle brackets.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          },
+          "kind": {
+            "description": "Record kind. Always `type`.",
+            "type": "string",
+            "const": "type"
+          },
+          "description": {
+            "description": "Short description of the type.",
+            "type": "string",
+            "minLength": 1
+          },
+          "syntax": {
+            "description": "The type as written in CSS syntax, for example `<width>`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "values": {
+            "description": "Values that the type accepts.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "syntax",
+                "type"
+              ],
+              "properties": {
+                "syntax": {
+                  "description": "The value as written in CSS syntax.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "support": {
+                  "description": "Support level in Orinium.",
+                  "type": "string",
+                  "enum": [
+                    "supported",
+                    "partial",
+                    "not-yet",
+                    "unsupported",
+                    "unknown"
+                  ]
+                },
+                "reason": {
+                  "description": "Why the value is only partly supported. Allowed only with support = partial.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "description": "Name of the value type that this value belongs to.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+                }
+              }
+            }
+          },
+          "specifications": {
+            "description": "Specifications that define the type.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "url"
+              ],
+              "properties": {
+                "name": {
+                  "description": "Title of the specification.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "description": "URL of the specification.",
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https?://"
+                }
+              }
+            }
+          },
+          "rev": {
+            "description": "Revision of the last confirmation. Optional.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
       }
     },
     "specifications": {

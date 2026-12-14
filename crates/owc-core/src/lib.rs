@@ -200,6 +200,12 @@ pub struct Property {
     /// Names of the value types that the property accepts.
     #[serde(default)]
     pub types: Vec<String>,
+    /// Value types defined inline in this property file, for types that have
+    /// no dedicated file in `data/css/types/`. Inline types are merged into
+    /// the namespace's type list and can be referenced by `types` and value
+    /// `type` fields.
+    #[serde(default)]
+    pub inline_types: Vec<CssType>,
     /// Specifications that define the property.
     #[serde(default)]
     pub specifications: Vec<Specification>,
