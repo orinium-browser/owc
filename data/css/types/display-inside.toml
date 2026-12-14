@@ -27,7 +27,7 @@ type = "display-inside"
 [[values]]
 syntax = "table"
 support = "partial"
-reason = "Internally implemented using grid layout; this is not a proper table implementation."
+reason = "Internally implemented using flex layout; this is not a proper table implementation."
 type = "display-inside"
 
 [[values]]
