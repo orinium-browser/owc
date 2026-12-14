@@ -1,0 +1,35 @@
+name = "rgb"
+kind = "function"
+description = "Defines a color in the sRGB color space."
+syntax = "rgb()"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
+
+[[values]]
+syntax = "rgb"
+support = "supported"
+type = "function-itself"
+
+[[values]]
+syntax = "Alpha parameter"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Space-separated rgb() parameters"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Relative RGB colors"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Mix <percentage> and <number> in parameters"
+support = "supported"
+type = "case"

@@ -1,0 +1,13 @@
+name = "length"
+kind = "type"
+description = "A distance value, such as `12px` or `1.5rem`."
+syntax = "<length>"
+
+[[specifications]]
+name = "CSS Values and Units Module Level 4"
+url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "length"
+support = "supported"
+type = "type-itself"
