@@ -1,0 +1,13 @@
+name = "type-itself"
+kind = "type"
+description = "The type itself. The status of this value is the status of the type."
+syntax = "<type>"
+
+[[specifications]]
+name = "CSS Values and Units Module Level 4"
+url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "type-itself"
+support = "unknown"
+type = "type-itself"
