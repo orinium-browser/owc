@@ -1,0 +1,19 @@
+name = "color"
+description = "Sets the foreground color of an element and its decorations."
+
+categories = ["color"]
+types = ["color"]
+
+[[values]]
+syntax = "color"
+support = "supported"
+type = "property-itself"
+
+[[values]]
+syntax = "currentColor"
+support = "supported"
+type = "color"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
