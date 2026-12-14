@@ -22,6 +22,11 @@ pub const PROPERTY_ITSELF_TYPE: &str = "property-itself";
 /// The status of that value is the status of the type.
 pub const TYPE_ITSELF_TYPE: &str = "type-itself";
 
+/// Type name that marks the value which stands for the function itself.
+///
+/// The status of that value is the status of the function.
+pub const FUNCTION_ITSELF_TYPE: &str = "function-itself";
+
 /// File name of the generated manifest, at the root of the output.
 pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
@@ -33,6 +38,8 @@ pub enum Kind {
     Property,
     /// A CSS value type, for example `<color>`.
     Type,
+    /// A CSS function, for example `rgb()`.
+    Function,
 }
 
 impl Kind {
@@ -41,6 +48,7 @@ impl Kind {
         match self {
             Self::Property => "property",
             Self::Type => "type",
+            Self::Function => "function",
         }
     }
 }
@@ -236,6 +244,35 @@ pub struct CssType {
     pub orinium: OriniumSupport,
 }
 
+/// One CSS function, for example `rgb()`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Function {
+    /// Function name without parentheses, for example `rgb`.
+    pub name: String,
+    /// Record kind. Always `function`.
+    pub kind: Kind,
+    /// Short description of the function.
+    pub description: String,
+    /// The function as it is written in CSS syntax, for example `rgb()`.
+    pub syntax: String,
+    /// Argument values of the function.
+    #[serde(default)]
+    pub values: Vec<PropertyValue>,
+    /// Specifications that define the function.
+    #[serde(default)]
+    pub specifications: Vec<Specification>,
+    /// Revision of the last confirmation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rev: Option<String>,
+    /// Orinium implementation status.
+    ///
+    /// Function files do not write this field: the schema rejects it, and the
+    /// loader overwrites it. It is the status of the `function-itself` value.
+    #[serde(default)]
+    pub orinium: OriniumSupport,
+}
+
 /// Records of one namespace, for example `css`.
 ///
 /// The namespace name is also the data directory and the URL segment, so the
@@ -248,15 +285,23 @@ pub struct Namespace {
     pub properties: Vec<Property>,
     /// Value type records of the namespace.
     pub types: Vec<CssType>,
+    /// Function records of the namespace.
+    pub functions: Vec<Function>,
 }
 
 impl Namespace {
     /// Build a namespace from its name and records.
-    pub fn new(name: impl Into<String>, properties: Vec<Property>, types: Vec<CssType>) -> Self {
+    pub fn new(
+        name: impl Into<String>,
+        properties: Vec<Property>,
+        types: Vec<CssType>,
+        functions: Vec<Function>,
+    ) -> Self {
         Self {
             name: name.into(),
             properties,
             types,
+            functions,
         }
     }
 
@@ -270,11 +315,17 @@ impl Namespace {
         format!("{}/types.json", self.name)
     }
 
+    /// Generated function file, relative to the output directory.
+    pub fn functions_file(&self) -> String {
+        format!("{}/functions.json", self.name)
+    }
+
     /// Record counts for the manifest.
     pub fn counts(&self) -> NamespaceCounts {
         NamespaceCounts {
             property_count: self.properties.len(),
             type_count: self.types.len(),
+            function_count: self.functions.len(),
         }
     }
 }
@@ -300,6 +351,8 @@ pub struct NamespaceCounts {
     pub property_count: usize,
     /// Number of type records in the namespace.
     pub type_count: usize,
+    /// Number of function records in the namespace.
+    pub function_count: usize,
 }
 
 /// Contents of `manifest.json`, generated at the root of the output.

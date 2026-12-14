@@ -73,13 +73,18 @@ pub fn render(dataset: &Dataset) -> Result<Output> {
         let mut types = namespace.types.clone();
         types.sort_by(|left, right| left.name.cmp(&right.name));
 
+        let mut functions = namespace.functions.clone();
+        functions.sort_by(|left, right| left.name.cmp(&right.name));
+
         let properties_file = namespace.properties_file();
         let types_file = namespace.types_file();
+        let functions_file = namespace.functions_file();
         files.insert(
             properties_file.clone(),
             json(&properties, &properties_file)?,
         );
         files.insert(types_file.clone(), json(&types, &types_file)?);
+        files.insert(functions_file.clone(), json(&functions, &functions_file)?);
         namespaces.insert(namespace.name.clone(), namespace.counts());
     }
 

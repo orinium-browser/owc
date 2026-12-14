@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orinium.invalid/owc/schema/css/function.schema.json",
+  "title": "OWC CSS function",
+  "description": "A single CSS function definition in the OWC dataset.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "kind",
+    "description",
+    "syntax",
+    "values",
+    "specifications"
+  ],
+  "properties": {
+    "name": {
+      "description": "Function name without parentheses, for example `rgb`.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "kind": {
+      "description": "Record kind. Only `function` is supported.",
+      "type": "string",
+      "const": "function"
+    },
+    "description": {
+      "description": "Short description of the function.",
+      "type": "string",
+      "minLength": 1
+    },
+    "syntax": {
+      "description": "The function as written in CSS syntax, for example `rgb()`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "values": {
+      "description": "Argument values of the function.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "syntax",
+          "type"
+        ],
+        "properties": {
+          "syntax": {
+            "description": "The argument value as written in CSS syntax.",
+            "type": "string",
+            "minLength": 1
+          },
+          "support": {
+            "description": "Support level in Orinium.",
+            "type": "string",
+            "enum": [
+              "supported",
+              "partial",
+              "not-yet",
+              "unsupported",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "description": "Why the argument is only partly supported. Allowed only with support = partial.",
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "description": "Required. Name of the value type that this argument belongs to. Must match a file in data/css/types/.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          }
+        }
+      }
+    },
+    "specifications": {
+      "description": "Specifications that define the function.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "description": "Title of the specification.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "URL of the specification.",
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    },
+    "rev": {
+      "description": "Revision of the last confirmation. Optional.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

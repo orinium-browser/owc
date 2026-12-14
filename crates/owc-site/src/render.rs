@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use owc_core::{
-    CssType, MANIFEST_FILE_NAME, Manifest, Namespace, PROPERTY_ITSELF_TYPE, Property,
+    CssType, Function, MANIFEST_FILE_NAME, Manifest, Namespace, PROPERTY_ITSELF_TYPE, Property,
     PropertyValue, Specification, SupportStatus, TYPE_ITSELF_TYPE,
 };
 use serde::de::DeserializeOwned;
@@ -31,11 +31,13 @@ impl SiteData {
             let namespace_dir = dir.join(name);
             let mut properties: Vec<Property> = read_json(&namespace_dir.join("properties.json"))?;
             let mut types: Vec<CssType> = read_json(&namespace_dir.join("types.json"))?;
+            let mut functions: Vec<Function> = read_json(&namespace_dir.join("functions.json"))?;
 
             properties.sort_by(|left, right| left.name.cmp(&right.name));
             types.sort_by(|left, right| left.name.cmp(&right.name));
+            functions.sort_by(|left, right| left.name.cmp(&right.name));
 
-            namespaces.push(Namespace::new(name.clone(), properties, types));
+            namespaces.push(Namespace::new(name.clone(), properties, types, functions));
         }
 
         Ok(Self {
@@ -93,6 +95,14 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
             pages.push((
                 root.join("types").join(&css_type.name).join("index.html"),
                 type_page(css_type, namespace, &names, base),
+            ));
+        }
+        for function in &namespace.functions {
+            pages.push((
+                root.join("functions")
+                    .join(&function.name)
+                    .join("index.html"),
+                function_page(function, namespace, &names, base),
             ));
         }
     }
@@ -366,7 +376,7 @@ pub fn type_page(
         syntax = escape(&css_type.syntax),
         description = escape(&css_type.description),
         support = support_line(css_type.orinium.support),
-        values = type_values_section(css_type),
+        values = type_values_section(css_type, &namespace.name, base),
         used_by = used_by_section(&users, &namespace.name, base),
         specifications = specification_links(&css_type.specifications),
         rev = rev_line(&css_type.rev),
@@ -382,9 +392,14 @@ pub fn type_page(
 }
 
 /// Support table for one type: each of its values with its own Orinium status.
-fn type_values_section(css_type: &CssType) -> String {
-    let values: Vec<&PropertyValue> = css_type
-        .values
+/// Support table for one record: each of its values with its own Orinium status.
+fn values_section(
+    values: &[PropertyValue],
+    fallback: SupportStatus,
+    namespace: &str,
+    base: &str,
+) -> String {
+    let values: Vec<&PropertyValue> = values
         .iter()
         .filter(|value| value.value_type != TYPE_ITSELF_TYPE)
         .collect();
@@ -402,9 +417,17 @@ fn type_values_section(css_type: &CssType) -> String {
                 escape(reason)
             ));
         }
+        let value_cell = if let Some(name) = value.syntax.strip_suffix("()") {
+            let href = link(base, &format!("{namespace}/functions/{name}/"));
+            format!(
+                "<a href=\"{href}\"><code>{}</code></a>",
+                escape(&value.syntax)
+            )
+        } else {
+            format!("<code>{}</code>", escape(&value.syntax))
+        };
         rows.push_str(&format!(
-            "              <tr class=\"grouped\"><th scope=\"row\"><code>{}</code></th><td>{cell}</td></tr>\n",
-            escape(&value.syntax)
+            "              <tr class=\"grouped\"><th scope=\"row\">{value_cell}</th><td>{cell}</td></tr>\n"
         ));
     }
 
@@ -414,7 +437,7 @@ fn type_values_section(css_type: &CssType) -> String {
             .map(|value| value.support)
             .collect::<Vec<SupportStatus>>(),
     )
-    .unwrap_or(css_type.orinium.support);
+    .unwrap_or(fallback);
 
     format!(
         r#"        <section>
@@ -430,6 +453,77 @@ fn type_values_section(css_type: &CssType) -> String {
         </section>
 "#,
         badge(combined)
+    )
+}
+
+/// Support table for one type: each of its values with its own Orinium status.
+fn type_values_section(css_type: &CssType, namespace: &str, base: &str) -> String {
+    values_section(&css_type.values, css_type.orinium.support, namespace, base)
+}
+
+/// One function detail page.
+pub fn function_page(
+    function: &Function,
+    namespace: &Namespace,
+    names: &[String],
+    base: &str,
+) -> String {
+    let label = namespace.name.to_uppercase();
+    let users = type_users(namespace, &function.name);
+
+    let body = format!(
+        r#"      <nav class="breadcrumb">
+        <a href="{index}">{label} functions</a>
+        <span aria-hidden="true">/</span>
+        <span>{name}</span>
+      </nav>
+
+      <article>
+        <h1><code>{syntax}</code></h1>
+        <p class="kind">{label} function</p>
+{support}
+        <p class="lede">{description}</p>
+{values}
+        <section>
+          <h2>Syntax</h2>
+          <p class="syntax"><code>{syntax}</code></p>
+        </section>
+
+        <section>
+          <h2>Used by</h2>
+{used_by}
+        </section>
+
+        <section>
+          <h2>Specifications</h2>
+          <ul class="record-list">
+{specifications}          </ul>
+        </section>
+{rev}
+      </article>
+"#,
+        index = link(base, &format!("{}/functions/", namespace.name)),
+        name = escape(&function.name),
+        syntax = escape(&function.syntax),
+        description = escape(&function.description),
+        support = support_line(function.orinium.support),
+        values = values_section(
+            &function.values,
+            function.orinium.support,
+            &namespace.name,
+            base
+        ),
+        used_by = used_by_section(&users, &namespace.name, base),
+        specifications = specification_links(&function.specifications),
+        rev = rev_line(&function.rev),
+    );
+
+    page(
+        base,
+        names,
+        &format!("{} — OWC", function.name),
+        &function.description,
+        &body,
     )
 }
 
@@ -684,6 +778,7 @@ mod tests {
             NamespaceCounts {
                 property_count: 1,
                 type_count: 2,
+                function_count: 0,
             },
         );
 
@@ -769,6 +864,7 @@ mod tests {
                         orinium: OriniumSupport::new(SupportStatus::Supported),
                     },
                 ],
+                Vec::new(),
             )],
         }
     }
@@ -927,7 +1023,7 @@ mod tests {
             rev: None,
             orinium: OriniumSupport::new(SupportStatus::Supported),
         };
-        let namespace = Namespace::new("css", vec![property], vec![color_type]);
+        let namespace = Namespace::new("css", vec![property], vec![color_type], Vec::new());
         let names = vec!["css".to_string()];
         let html = property_page(&namespace.properties[0], &namespace, &names, "/");
 
@@ -1010,7 +1106,7 @@ mod tests {
             rev: None,
             orinium: OriniumSupport::new(SupportStatus::Supported),
         };
-        let namespace = Namespace::new("css", Vec::new(), vec![css_type.clone()]);
+        let namespace = Namespace::new("css", Vec::new(), vec![css_type.clone()], Vec::new());
         let names = vec!["css".to_string()];
         let html = type_page(&namespace.types[0], &namespace, &names, "/");
 

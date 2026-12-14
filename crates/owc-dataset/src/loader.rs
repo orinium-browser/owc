@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 use jsonschema::Validator;
 use owc_core::{
-    CssType, DatasetMetadata, Kind, Namespace, PROPERTY_ITSELF_TYPE, Property, Specification,
-    SupportStatus, TYPE_ITSELF_TYPE,
+    CssType, DatasetMetadata, FUNCTION_ITSELF_TYPE, Function, Kind, Namespace,
+    PROPERTY_ITSELF_TYPE, Property, Specification, SupportStatus, TYPE_ITSELF_TYPE,
 };
 use serde::de::DeserializeOwned;
 
@@ -45,6 +45,14 @@ impl Dataset {
             .map(|namespace| namespace.types.len())
             .sum()
     }
+
+    /// Number of function records in all namespaces.
+    pub fn function_count(&self) -> usize {
+        self.namespaces
+            .iter()
+            .map(|namespace| namespace.functions.len())
+            .sum()
+    }
 }
 
 /// Reads the OWC dataset from a data directory.
@@ -63,6 +71,7 @@ pub struct Loader {
 struct Schemas {
     property: Option<Validator>,
     ty: Option<Validator>,
+    fn_: Option<Validator>,
 }
 
 impl Loader {
@@ -106,10 +115,12 @@ impl Loader {
                 .collect();
 
             let properties = self.load_properties(&name, schemas.property.as_ref(), &type_names)?;
+            let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
             namespaces.push(Namespace::new(
                 name,
                 apply_property_status(properties),
                 types,
+                apply_function_status(functions),
             ));
         }
 
@@ -181,6 +192,7 @@ impl Loader {
         Ok(Schemas {
             property: Some(self.compile_schema(path)?),
             ty: self.compile_optional_schema(&dir.join("type.schema.json"))?,
+            fn_: self.compile_optional_schema(&dir.join("function.schema.json"))?,
         })
     }
 
@@ -301,6 +313,79 @@ impl Loader {
         }
 
         Ok(properties)
+    }
+
+    /// Read one function file. A `[orinium]` table is rejected, also when no
+    /// schema is configured: the status comes from the `function-itself` value.
+    fn parse_function(
+        &self,
+        source: &str,
+        path: &Path,
+        validator: Option<&Validator>,
+    ) -> Result<Function> {
+        let document: toml::Value = self.parse(source, path)?;
+        if document.get("orinium").is_some() {
+            return Err(Error::Invalid {
+                path: path.to_path_buf(),
+                problems: vec![
+                    "orinium: function files must not set this table; set the support of the \
+                     function-itself value instead"
+                        .to_string(),
+                ],
+            });
+        }
+        self.check_schema(validator, &document, path)?;
+        self.parse_value(document, path)
+    }
+
+    fn load_functions(
+        &self,
+        namespace: &str,
+        validator: Option<&Validator>,
+        type_names: &BTreeSet<&str>,
+    ) -> Result<Vec<Function>> {
+        let files = self.record_files(namespace, "functions")?;
+        let mut functions = Vec::with_capacity(files.len());
+        let mut seen: HashMap<String, PathBuf> = HashMap::new();
+
+        for path in &files {
+            let source = self.read(path, "read function file")?;
+            let function = self.parse_function(&source, path, validator)?;
+
+            if let Some(other) = seen.insert(function.name.clone(), path.clone()) {
+                return Err(Error::Duplicate {
+                    kind: "function",
+                    path: path.clone(),
+                    other,
+                    name: function.name,
+                });
+            }
+
+            let mut problems = Vec::new();
+            check_function(&function, path, &mut problems);
+            if !problems.is_empty() {
+                return Err(Error::Invalid {
+                    path: path.clone(),
+                    problems,
+                });
+            }
+
+            functions.push(function);
+        }
+
+        // Function argument types may refer to types in the same namespace.
+        for (function, path) in functions.iter().zip(&files) {
+            let mut problems = Vec::new();
+            check_function_value_refs(function, &mut problems, type_names);
+            if !problems.is_empty() {
+                return Err(Error::Invalid {
+                    path: path.clone(),
+                    problems,
+                });
+            }
+        }
+
+        Ok(functions)
     }
 
     /// TOML files in one record directory of a namespace, sorted by path. A
@@ -473,6 +558,23 @@ fn apply_type_status(types: Vec<CssType>) -> Vec<CssType> {
         .collect()
 }
 
+/// Set each function status from the value whose type is `function-itself`.
+fn apply_function_status(functions: Vec<Function>) -> Vec<Function> {
+    functions
+        .into_iter()
+        .map(|mut function| {
+            if let Some(value) = function
+                .values
+                .iter()
+                .find(|value| value.value_type == FUNCTION_ITSELF_TYPE)
+            {
+                function.orinium.support = value.support;
+            }
+            function
+        })
+        .collect()
+}
+
 /// Turn a JSON Pointer such as `/specifications/0/url` into `specifications[0].url`.
 fn field_path(pointer: &str) -> String {
     if pointer.is_empty() {
@@ -590,6 +692,48 @@ fn check_type_value_refs(
     type_names: &BTreeSet<&str>,
 ) {
     check_value_type_refs(&css_type.values, problems, type_names);
+}
+
+fn check_function(function: &Function, path: &Path, problems: &mut Vec<String>) {
+    check_record(
+        problems,
+        path,
+        &function.name,
+        &function.description,
+        &function.specifications,
+    );
+    if function.kind != Kind::Function {
+        problems.push(format!("kind: must be \"{}\"", Kind::Function));
+    }
+    check_text(problems, "syntax", &function.syntax);
+    if let Some(rev) = &function.rev {
+        check_text(problems, "rev", rev);
+    }
+    check_values(
+        &function.name,
+        &function.values,
+        FUNCTION_ITSELF_TYPE,
+        "function name",
+        problems,
+    );
+}
+
+fn check_function_value_refs(
+    function: &Function,
+    problems: &mut Vec<String>,
+    type_names: &BTreeSet<&str>,
+) {
+    for (index, value) in function.values.iter().enumerate() {
+        let value_type = &value.value_type;
+        if value_type == FUNCTION_ITSELF_TYPE {
+            continue;
+        }
+        if !type_names.contains(value_type.as_str()) {
+            problems.push(format!(
+                "values[{index}].type: unknown type \"{value_type}\" (no type file in this namespace)"
+            ));
+        }
+    }
 }
 
 fn check_values(

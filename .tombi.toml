@@ -5,6 +5,10 @@ enabled = true
 strict = true
 
 [[schemas]]
+path = "schema/css/function.schema.json"
+include = ["data/css/functions/*.toml"]
+
+[[schemas]]
 path = "schema/css/property.schema.json"
 include = ["data/css/properties/*.toml"]
 
