@@ -342,7 +342,7 @@ pub fn type_page(
         <p class="kind">{label} type</p>
 {support}
         <p class="lede">{description}</p>
-
+{values}
         <section>
           <h2>Syntax</h2>
           <p class="syntax"><code>{syntax}</code></p>
@@ -365,6 +365,7 @@ pub fn type_page(
         syntax = escape(&css_type.syntax),
         description = escape(&css_type.description),
         support = support_line(css_type.orinium.support),
+        values = type_values_section(css_type),
         used_by = used_by_section(&users, &namespace.name, base),
         specifications = specification_links(&css_type.specifications),
     );
@@ -375,6 +376,58 @@ pub fn type_page(
         &format!("{} — OWC", css_type.name),
         &css_type.description,
         &body,
+    )
+}
+
+/// Support table for one type: each of its values with its own Orinium status.
+fn type_values_section(css_type: &CssType) -> String {
+    let values: Vec<&PropertyValue> = css_type
+        .values
+        .iter()
+        .filter(|value| value.value_type != TYPE_ITSELF_TYPE)
+        .collect();
+
+    if values.is_empty() {
+        return String::new();
+    }
+
+    let mut rows = String::new();
+    for value in &values {
+        let mut cell = badge(value.support);
+        if let Some(reason) = &value.reason {
+            cell.push_str(&format!(
+                " <span class=\"value-reason\">{}</span>",
+                escape(reason)
+            ));
+        }
+        rows.push_str(&format!(
+            "              <tr class=\"grouped\"><th scope=\"row\"><code>{}</code></th><td>{cell}</td></tr>\n",
+            escape(&value.syntax)
+        ));
+    }
+
+    let combined = SupportStatus::combine(
+        &values
+            .iter()
+            .map(|value| value.support)
+            .collect::<Vec<SupportStatus>>(),
+    )
+    .unwrap_or(css_type.orinium.support);
+
+    format!(
+        r#"        <section>
+          <h2>Values</h2>
+          <p class="support">{}</p>
+          <table class="support-table">
+            <thead>
+              <tr><th scope="col">Value</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+{rows}            </tbody>
+          </table>
+        </section>
+"#,
+        badge(combined)
     )
 }
 
@@ -912,6 +965,49 @@ mod tests {
         let html = type_page(length_type(css(&data)), css(&data), &names(&data), "/");
 
         assert!(html.contains("<code>&lt;length&gt;</code>"));
+    }
+
+    #[test]
+    fn type_page_shows_each_value_with_its_support() {
+        let css_type = CssType {
+            name: "display-legacy".to_string(),
+            kind: Kind::Type,
+            description: "A grouped display value.".to_string(),
+            syntax: "<display-legacy>".to_string(),
+            values: vec![
+                PropertyValue {
+                    syntax: "display-legacy".to_string(),
+                    support: SupportStatus::Supported,
+                    reason: None,
+                    value_type: TYPE_ITSELF_TYPE.to_string(),
+                },
+                PropertyValue {
+                    syntax: "inline-block".to_string(),
+                    support: SupportStatus::Supported,
+                    reason: None,
+                    value_type: "display-legacy".to_string(),
+                },
+                PropertyValue {
+                    syntax: "inline-table".to_string(),
+                    support: SupportStatus::NotYet,
+                    reason: None,
+                    value_type: "display-legacy".to_string(),
+                },
+            ],
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        let namespace = Namespace::new("css", Vec::new(), vec![css_type.clone()]);
+        let names = vec!["css".to_string()];
+        let html = type_page(&namespace.types[0], &namespace, &names, "/");
+
+        assert!(html.contains("<h2>Values</h2>"));
+        assert!(html.contains("<th scope=\"row\"><code>inline-block</code></th>"));
+        assert!(html.contains("<th scope=\"row\"><code>inline-table</code></th>"));
+        assert!(html.contains("class=\"badge not-yet\">Not yet"));
+        // The type-itself value stands for the type itself, not a value row.
+        assert!(!html.contains("<th scope=\"row\"><code>display-legacy</code></th>"));
     }
 
     #[test]
