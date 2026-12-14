@@ -1,0 +1,11 @@
+# Rust build output
+/target
+
+# Generated dataset JSON (produced by `owc build`)
+/dist
+
+# Generated website (produced by `owc-site`)
+/site/dist
+
+*.log
+.local/*
