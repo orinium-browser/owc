@@ -79,6 +79,10 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
             root.join("types/index.html"),
             type_index_page(namespace, &names, base),
         ));
+        pages.push((
+            root.join("functions/index.html"),
+            function_index_page(namespace, &names, base),
+        ));
 
         for property in &namespace.properties {
             pages.push((
@@ -326,6 +330,50 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
         names,
         &format!("OWC — {label} types"),
         &format!("{label} value types in the Orinium Web Compatibility dataset."),
+        &body,
+    )
+}
+
+/// The function list page of one namespace.
+pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) -> String {
+    let label = namespace.name.to_uppercase();
+    let mut items = String::new();
+    let mut count = 0usize;
+    for function in &namespace.functions {
+        let users = type_users(namespace, &function.name);
+        items.push_str(&format!(
+            r#"        <li>
+          <p class="property-name"><a href="{href}"><code>{syntax}</code></a> {badge}</p>
+          <p class="property-description">{description}</p>
+          <p class="usage">{usage}</p>
+        </li>
+"#,
+            href = link(
+                base,
+                &format!("{}/functions/{}/", namespace.name, function.name)
+            ),
+            syntax = escape(&function.syntax),
+            description = escape(&function.description),
+            badge = badge(function.orinium.support),
+            usage = usage_line(&users, &namespace.name, base),
+        ));
+        count += 1;
+    }
+
+    let body = format!(
+        r#"      <h1>{label} functions</h1>
+      <p class="lede">{count} functions in the dataset. Each function links to the types that use it.</p>
+
+      <ul class="property-list">
+{items}      </ul>
+"#,
+    );
+
+    page(
+        base,
+        names,
+        &format!("OWC — {label} functions"),
+        &format!("{label} functions in the Orinium Web Compatibility dataset."),
         &body,
     )
 }
