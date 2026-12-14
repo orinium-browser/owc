@@ -1,0 +1,15 @@
+name = "display-listitem"
+kind = "type"
+description = "A value that also generates a list item marker, such as `list-item`."
+syntax = "<display-listitem>"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Display Module Level 3"
+url = "https://www.w3.org/TR/css-display-3/"
+
+[[values]]
+syntax = "display-listitem"
+support = "not-yet"
+type = "type-itself"
