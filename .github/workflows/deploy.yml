@@ -1,0 +1,57 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The only permission the deployment needs is a write to the gh-pages branch.
+permissions:
+  contents: write
+
+# One deployment at a time. A newer build waits for the running one, so an
+# older build never overwrites a newer result.
+concurrency:
+  group: deploy-gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish site to gh-pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust tests
+        run: cargo test --workspace --locked
+
+      # Validation runs before any output exists, so a bad dataset stops the
+      # job before anything can be published.
+      - name: Validate dataset
+        run: cargo run --locked -p owc-cli -- validate
+
+      - name: Build generated JSON
+        run: cargo run --locked -p owc-cli -- build
+
+      - name: Build website
+        env:
+          OWC_BASE: /${{ github.event.repository.name }}
+        run: cargo run --locked -p owc-site
+
+      - name: Publish to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./site/dist
+          # Replace the branch content, so no obsolete file survives.
+          force_orphan: true
+          enable_jekyll: false
