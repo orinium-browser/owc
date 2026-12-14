@@ -1,0 +1,23 @@
+name = "display-inside"
+kind = "type"
+description = "The inner display type, such as `flow`, `flex` or `grid`."
+syntax = "<display-inside>"
+
+[[specifications]]
+name = "CSS Display Module Level 3"
+url = "https://www.w3.org/TR/css-display-3/"
+
+[[values]]
+syntax = "display-inside"
+support = "supported"
+type = "type-itself"
+
+[[values]]
+syntax = "inline"
+support = "supported"
+type = "display-inside"
+
+[[values]]
+syntax = "block"
+support = "supported"
+type = "display-inside"
