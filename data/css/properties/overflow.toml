@@ -1,0 +1,45 @@
+name = "overflow"
+description = "Sets what happens when content overflows an element's box."
+categories = ["layout", "shorthand"]
+types = ["overflow"]
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Overflow Module Level 3"
+url = "https://www.w3.org/TR/css-overflow-3/"
+
+[[values]]
+syntax = "overflow"
+support = "supported"
+type = "property-itself"
+
+[[values]]
+syntax = "visible"
+support = "supported"
+type = "overflow"
+
+[[values]]
+syntax = "hidden"
+support = "supported"
+type = "overflow"
+
+[[values]]
+syntax = "scroll"
+support = "supported"
+type = "overflow"
+
+[[values]]
+syntax = "auto"
+support = "supported"
+type = "overflow"
+
+[[values]]
+syntax = "clip"
+support = "supported"
+type = "overflow"
+
+[[values]]
+syntax = "Multiple keyword syntax for overflow-x and overflow-y"
+support = "supported"
+type = "case"

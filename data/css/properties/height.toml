@@ -1,0 +1,50 @@
+name = "height"
+description = "Sets an element's height."
+categories = ["box-model"]
+types = ["length", "percentage"]
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 3"
+url = "https://www.w3.org/TR/css-sizing-3/"
+
+[[values]]
+syntax = "height"
+support = "supported"
+type = "property-itself"
+
+[[values]]
+syntax = "auto"
+support = "supported"
+type = "height"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "min-content"
+support = "not-yet"
+type = "box-size"
+
+[[values]]
+syntax = "max-content"
+support = "not-yet"
+type = "box-size"
+
+[[values]]
+syntax = "fit-content"
+support = "not-yet"
+type = "box-size"
+
+[[values]]
+syntax = "stretch"
+support = "not-yet"
+type = "box-size"
