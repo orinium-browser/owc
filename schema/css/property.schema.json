@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://orinium.invalid/owc/schema/css/property.schema.json",
+  "title": "OWC CSS property",
+  "description": "A single CSS property definition in the OWC dataset.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "categories", "values", "specifications"],
+  "properties": {
+    "name": {
+      "description": "CSS property name, for example `display`.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "description": {
+      "description": "Short description of the property.",
+      "type": "string",
+      "minLength": 1
+    },
+    "categories": {
+      "description": "Categories that the property belongs to.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
+    },
+    "values": {
+      "description": "Values that the property accepts, for example `block` or `block flow`. One value with type `property-itself` is required.",
+      "type": "array",
+      "minItems": 1,
+      "contains": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "const": "property-itself"
+          }
+        },
+        "required": ["type"]
+      },
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["syntax", "type"],
+        "properties": {
+          "syntax": {
+            "description": "The value as written after the property name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "support": {
+            "description": "Support level in Orinium.",
+            "type": "string",
+            "enum": ["supported", "partial", "not-yet", "unsupported", "unknown"]
+          },
+          "reason": {
+            "description": "Why the value is only partly supported. Allowed only with support = partial.",
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "description": "Required. Name of the value type that this value belongs to. Must match a file in data/css/types/.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+          }
+        }
+      }
+    },
+    "types": {
+      "description": "Names of the value types that the property accepts. Each name must match a file in data/css/types/.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
+    },
+    "specifications": {
+      "description": "Specifications that define the property.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url"],
+        "properties": {
+          "name": {
+            "description": "Title of the specification.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "URL of the specification.",
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    }
+  }
+}
