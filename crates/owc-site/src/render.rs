@@ -358,6 +358,7 @@ pub fn type_page(
           <ul class="record-list">
 {specifications}          </ul>
         </section>
+{rev}
       </article>
 "#,
         index = link(base, &format!("{}/types/", namespace.name)),
@@ -368,6 +369,7 @@ pub fn type_page(
         values = type_values_section(css_type),
         used_by = used_by_section(&users, &namespace.name, base),
         specifications = specification_links(&css_type.specifications),
+        rev = rev_line(&css_type.rev),
     );
 
     page(
@@ -602,6 +604,16 @@ fn support_line(support: SupportStatus) -> String {
         "        <p class=\"support\">{} in Orinium</p>\n",
         badge(support)
     )
+}
+
+fn rev_line(rev: &Option<String>) -> String {
+    match rev {
+        Some(rev) => format!(
+            "        <p class=\"rev\">Last confirmed: <code>{}</code></p>\n",
+            escape(rev)
+        ),
+        None => String::new(),
+    }
 }
 
 fn section(heading: &str, content: &str) -> String {
@@ -1008,6 +1020,17 @@ mod tests {
         assert!(html.contains("class=\"badge not-yet\">Not yet"));
         // The type-itself value stands for the type itself, not a value row.
         assert!(!html.contains("<th scope=\"row\"><code>display-legacy</code></th>"));
+    }
+
+    #[test]
+    fn rev_line_shows_revision_when_present() {
+        assert!(rev_line(&Some("abc123".to_string())).contains("abc123"));
+        assert!(rev_line(&Some("abc123".to_string())).contains("Last confirmed:"));
+    }
+
+    #[test]
+    fn rev_line_omits_when_absent() {
+        assert!(rev_line(&None).is_empty());
     }
 
     #[test]
