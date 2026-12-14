@@ -104,6 +104,11 @@
           }
         }
       }
+    },
+    "rev": {
+      "description": "Revision of the last confirmation. Optional.",
+      "type": "string",
+      "minLength": 1
     }
   }
 }
