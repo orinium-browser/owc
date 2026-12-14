@@ -1,0 +1,13 @@
+toml-version = "v1.0.0"
+
+[schema]
+enabled = true
+strict = true
+
+[[schemas]]
+path = "schema/css/property.schema.json"
+include = ["data/css/properties/*.toml"]
+
+[[schemas]]
+path = "schema/css/type.schema.json"
+include = ["data/css/types/*.toml"]
