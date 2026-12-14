@@ -1,0 +1,4 @@
+name = "Orinium Web Compatibility"
+version = "0.1.0"
+schema_version = "0.1.0"
+description = "CSS compatibility data for the Orinium browser."
