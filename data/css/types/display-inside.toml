@@ -15,11 +15,32 @@ support = "supported"
 type = "type-itself"
 
 [[values]]
-syntax = "inline"
+syntax = "flow"
 support = "supported"
 type = "display-inside"
 
 [[values]]
-syntax = "block"
+syntax = "flow-root"
 support = "supported"
+type = "display-inside"
+
+[[values]]
+syntax = "table"
+support = "partial"
+reason = "Internally implemented using grid layout; this is not a proper table implementation."
+type = "display-inside"
+
+[[values]]
+syntax = "flex"
+support = "supported"
+type = "display-inside"
+
+[[values]]
+syntax = "grid"
+support = "supported"
+type = "display-inside"
+
+[[values]]
+syntax = "ruby"
+support = "unsupported"
 type = "display-inside"
