@@ -1,0 +1,16 @@
+name = "all"
+description = "Resets all properties except unicode-bidi, direction, and custom properties."
+
+categories = ["shorthand"]
+types = []
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Cascading and Inheritance Level 4"
+url = "https://drafts.csswg.org/css-cascade/#all-shorthand"
+
+[[values]]
+syntax = "all"
+support = "supported"
+type = "property-itself"
