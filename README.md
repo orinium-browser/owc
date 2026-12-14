@@ -4,9 +4,8 @@ OWC is a Web compatibility reference for the Orinium browser.
 This repository holds the CSS dataset, the Rust tooling that validates and
 generates it, and the Rust static site generator that publishes it.
 
-The current scope is **CSS properties and the value types they accept**.
-Descriptors, at-rules, selectors, functions and keywords are not part of the
-dataset.
+The current scope is **CSS properties, value types and CSS functions**.
+Descriptors, at-rules, selectors and keywords are not part of the dataset.
 
 Records are grouped by namespace. CSS lives in `data/css/` and is published
 under `/css/`. Other namespaces, for example JavaScript, can be added as
@@ -14,14 +13,14 @@ under `/css/`. Other namespaces, for example JavaScript, can be added as
 
 ## Pipeline
 
-1. Records are hand-written as TOML: properties in `data/css/properties/`
-   and value types in `data/css/types/`.
+1. Records are hand-written as TOML: properties in `data/css/properties/`,
+   value types in `data/css/types/` and functions in `data/css/functions/`.
 2. Tombi lints each file against the matching JSON Schema while you edit.
 3. `owc validate` loads every file, checks it against the JSON Schema and
    applies dataset rules in Rust, including type references.
 4. `owc build` writes `dist/<namespace>/properties.json`,
-   `dist/<namespace>/types.json` and `dist/manifest.json` for every namespace
-   it finds in `data/`.
+   `dist/<namespace>/types.json`, `dist/<namespace>/functions.json` and
+   `dist/manifest.json` for every namespace it finds in `data/`.
 5. `owc-site` reads those JSON files and writes the static website to
    `site/dist`.
 6. A push to `main` publishes `site/dist` to the `gh-pages` branch.
@@ -38,11 +37,13 @@ owc/
 │   ├── metadata/          dataset.toml (name, version, schema version)
 │   └── css/               the CSS namespace
 │       ├── properties/    one TOML file per CSS property
-│       └── types/         one TOML file per CSS value type
+│       ├── types/         one TOML file per CSS value type
+│       └── functions/     one TOML file per CSS function
 ├── schema/
 │   └── css/
 │       ├── property.schema.json
-│       └── type.schema.json
+│       ├── type.schema.json
+│       └── function.schema.json
 ├── crates/
 │   ├── owc-core/          shared domain types (Serde)
 │   ├── owc-dataset/       loader, validator, JSON generator
@@ -95,6 +96,7 @@ This validates first and then writes one pair of files per namespace:
 - `dist/<namespace>/properties.json` — property records, sorted by name. Each
   record keeps its type references and its Orinium support status.
 - `dist/<namespace>/types.json` — value type records, sorted by name.
+- `dist/<namespace>/functions.json` — function records, sorted by name.
 - `dist/manifest.json` — dataset name, dataset version, schema version, format
   version and the record counts of each namespace.
 
@@ -124,9 +126,12 @@ site/dist/
 │   ├── manifest.json               the generated JSON, for download
 │   └── css/
 │       ├── properties.json
-│       └── types.json
+│       ├── types.json
+│       └── functions.json
 └── css/
     ├── index.html                  property list with search
+    ├── functions/index.html        function list with search
+    ├── functions/<name>/index.html
     ├── properties/<name>/index.html
     ├── types/index.html
     └── types/<name>/index.html
@@ -322,6 +327,55 @@ support = "supported"
 type = "type-itself"
 ```
 
+A type record can also link one of its values to a function. For example, the
+`color` type lists `rgb()` as a supported value, and that value links to the
+`rgb` function page:
+
+```toml
+[[values]]
+syntax = "rgb()"
+support = "supported"
+type = "color"
+```
+
+A function file in `data/css/functions/` defines exactly one CSS function. The
+file name must match the `name` field:
+
+```toml
+name = "rgb"
+kind = "function"
+description = "Defines a color in the sRGB color space."
+syntax = "rgb()"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
+
+[[values]]
+syntax = "rgb"
+support = "supported"
+type = "function-itself"
+
+[[values]]
+syntax = "<number>"
+support = "supported"
+type = "number"
+```
+
+`values` lists the argument values of the function. One value must have
+`type = "function-itself"` with `syntax` equal to the function name (without
+parentheses); its `support` becomes the status of the function. Other values name
+the type of each argument with `type`. The loader checks that every non-`function-itself`
+`type` matches a file in `data/css/types/`.
+
+A function record also accepts `rev`, `specifications` and the same value fields
+(`syntax`, `support`, optional `reason`) as properties and types.
+
+The site renders a function page with the same layout as a type page: breadcrumb,
+support badge, rev line, description, values table with per-value badges,
+specifications and "Used by". When a type lists a function value such as
+`rgb()`, that value links to the function page from the type page.
+
 The site shows both directions of each link: a property lists its types, and a
 type page lists the properties that use it. Each property page also has an
 "Orinium support" table: one row for the property, then its values grouped under
@@ -351,12 +405,14 @@ version.
 
 - `data/css/properties/*.toml` → `/css/properties/<name>/`
 - `data/css/types/*.toml` → `/css/types/<name>/`
+- `data/css/functions/*.toml` → `/css/functions/<name>/`
 - `dist/css/*.json` → `/data/css/*.json`
 
 The manifest lists every namespace with its record counts, for example
-`"namespaces": { "css": { "property_count": 4, "type_count": 10 } }`. Schemas
-follow the same layout: `schema/css/property.schema.json` and
-`schema/css/type.schema.json`.
+`"namespaces": { "css": { "property_count": 4, "type_count": 10,
+"function_count": 1 } }`. Schemas
+follow the same layout: `schema/css/property.schema.json`,
+`schema/css/type.schema.json` and `schema/css/function.schema.json`.
 
 `owc validate` and `owc build` find the namespaces from the directories in
 `data/`. A directory with a `properties/` directory is a namespace, and
