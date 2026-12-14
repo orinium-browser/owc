@@ -17,6 +17,7 @@ fn reads_every_namespace_and_writes_its_files() {
         &[
             ("css/properties/display.toml", DISPLAY),
             ("js/types/property-itself.toml", PROPERTY_ITSELF),
+            ("js/types/type-itself.toml", TYPE_ITSELF),
             ("js/properties/promise.toml", PROMISE),
         ],
     );
@@ -97,7 +98,7 @@ fn sample_dataset_is_valid() {
         .map(|property| property.name.as_str())
         .collect();
     assert_eq!(names, ["color", "display", "gap", "position"]);
-    assert_eq!(namespace.types.len(), 10);
+    assert_eq!(namespace.types.len(), 11);
     assert_eq!(namespace.properties[0].types, ["color"]);
     assert_eq!(namespace.types[0].syntax, "<color>");
 
@@ -349,7 +350,7 @@ fn generated_json_has_sorted_records_and_manifest() {
     let manifest: serde_json::Value =
         serde_json::from_str(output.get(MANIFEST_FILE).unwrap()).expect("valid JSON");
     assert_eq!(manifest["namespaces"]["css"]["property_count"], 4);
-    assert_eq!(manifest["namespaces"]["css"]["type_count"], 10);
+    assert_eq!(manifest["namespaces"]["css"]["type_count"], 11);
     assert_eq!(manifest["dataset_version"], dataset.metadata.version);
     assert_eq!(manifest["schema_version"], dataset.metadata.schema_version);
     assert_eq!(

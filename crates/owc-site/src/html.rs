@@ -19,7 +19,7 @@ pub fn escape(value: &str) -> String {
 /// Normalise a base path to `""` or `"/prefix"`.
 pub fn normalize_base(base: &str) -> String {
     let trimmed = base.trim().trim_end_matches('/');
-    if trimmed.is_empty() || trimmed == "/" {
+    if trimmed.is_empty() {
         String::new()
     } else if trimmed.starts_with('/') {
         trimmed.to_string()
@@ -30,9 +30,10 @@ pub fn normalize_base(base: &str) -> String {
 
 /// Build an absolute path that includes the base path.
 ///
-/// `base` must already be normalised with [`normalize_base`].
+/// `base` must already be normalised with [`normalize_base`]. The result is
+/// escaped, so it is safe to put in an attribute value.
 pub fn link(base: &str, path: &str) -> String {
-    format!("{base}/{}", path.trim_start_matches('/'))
+    escape(&format!("{base}/{}", path.trim_start_matches('/')))
 }
 
 /// Wrap page content in the shared document frame.
@@ -119,5 +120,6 @@ mod tests {
             link("", "/data/css/properties.json"),
             "/data/css/properties.json"
         );
+        assert_eq!(link("", "a&b/"), "/a&amp;b/");
     }
 }

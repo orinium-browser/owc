@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use owc_core::{
     CssType, MANIFEST_FILE_NAME, Manifest, Namespace, PROPERTY_ITSELF_TYPE, Property,
-    PropertyValue, Specification, SupportStatus,
+    PropertyValue, Specification, SupportStatus, TYPE_ITSELF_TYPE,
 };
 use serde::de::DeserializeOwned;
 
@@ -87,7 +87,7 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
             ));
         }
         for css_type in &namespace.types {
-            if css_type.name == PROPERTY_ITSELF_TYPE {
+            if css_type.name == PROPERTY_ITSELF_TYPE || css_type.name == TYPE_ITSELF_TYPE {
                 continue;
             }
             pages.push((
@@ -672,6 +672,12 @@ mod tests {
                         kind: Kind::Type,
                         description: "A grouped display value.".to_string(),
                         syntax: "<display-legacy>".to_string(),
+                        values: vec![PropertyValue {
+                            syntax: "display-legacy".to_string(),
+                            support: SupportStatus::Supported,
+                            reason: None,
+                            value_type: TYPE_ITSELF_TYPE.to_string(),
+                        }],
                         specifications: Vec::new(),
                         orinium: OriniumSupport::new(SupportStatus::Supported),
                     },
@@ -680,6 +686,12 @@ mod tests {
                         kind: Kind::Type,
                         description: "A distance.".to_string(),
                         syntax: "<length>".to_string(),
+                        values: vec![PropertyValue {
+                            syntax: "length".to_string(),
+                            support: SupportStatus::Supported,
+                            reason: None,
+                            value_type: TYPE_ITSELF_TYPE.to_string(),
+                        }],
                         specifications: Vec::new(),
                         orinium: OriniumSupport::new(SupportStatus::Supported),
                     },

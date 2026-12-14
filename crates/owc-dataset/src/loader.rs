@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use jsonschema::Validator;
 use owc_core::{
     CssType, DatasetMetadata, Kind, Namespace, PROPERTY_ITSELF_TYPE, Property, Specification,
-    SupportStatus,
+    SupportStatus, TYPE_ITSELF_TYPE,
 };
 use serde::de::DeserializeOwned;
 
@@ -212,42 +212,50 @@ impl Loader {
     fn load_types(&self, namespace: &str, validator: Option<&Validator>) -> Result<Vec<CssType>> {
         let mut types = Vec::new();
         let mut seen: HashMap<String, PathBuf> = HashMap::new();
+        let files = self.record_files(namespace, "types")?;
 
-        for path in self.record_files(namespace, "types")? {
-            let source = self.read(&path, "read type file")?;
-            let document: toml::Value = self.parse(&source, &path)?;
-            self.check_schema(validator, &document, &path)?;
-            let css_type: CssType = self.parse_value(document, &path)?;
+        for path in &files {
+            let source = self.read(path, "read type file")?;
+            let css_type = self.parse_type(&source, path, validator)?;
 
             if let Some(other) = seen.insert(css_type.name.clone(), path.clone()) {
                 return Err(Error::Duplicate {
                     kind: "type",
-                    path,
+                    path: path.clone(),
                     other,
                     name: css_type.name,
                 });
             }
 
             let mut problems = Vec::new();
-            check_record(
-                &mut problems,
-                &path,
-                &css_type.name,
-                &css_type.description,
-                &css_type.specifications,
-            );
-            if css_type.kind != Kind::Type {
-                problems.push(format!("kind: must be \"{}\"", Kind::Type));
-            }
-            check_text(&mut problems, "syntax", &css_type.syntax);
+            check_type(&css_type, path, &mut problems);
             if !problems.is_empty() {
-                return Err(Error::Invalid { path, problems });
+                return Err(Error::Invalid {
+                    path: path.clone(),
+                    problems,
+                });
             }
 
             types.push(css_type);
         }
 
-        Ok(types)
+        // Type values may refer to other types in the same namespace.
+        let type_names: BTreeSet<&str> = types
+            .iter()
+            .map(|css_type| css_type.name.as_str())
+            .collect();
+        for (css_type, path) in types.iter().zip(&files) {
+            let mut problems = Vec::new();
+            check_type_value_refs(css_type, &mut problems, &type_names);
+            if !problems.is_empty() {
+                return Err(Error::Invalid {
+                    path: path.clone(),
+                    problems,
+                });
+            }
+        }
+
+        Ok(apply_type_status(types))
     }
 
     fn load_properties(
@@ -349,6 +357,29 @@ impl Loader {
         self.parse_value(document, path)
     }
 
+    /// Read one type file. A `[orinium]` table is rejected, also when no
+    /// schema is configured: the status comes from the `type-itself` value.
+    fn parse_type(
+        &self,
+        source: &str,
+        path: &Path,
+        validator: Option<&Validator>,
+    ) -> Result<CssType> {
+        let document: toml::Value = self.parse(source, path)?;
+        if document.get("orinium").is_some() {
+            return Err(Error::Invalid {
+                path: path.to_path_buf(),
+                problems: vec![
+                    "orinium: type files must not set this table; set the support of the \
+                     type-itself value instead"
+                        .to_string(),
+                ],
+            });
+        }
+        self.check_schema(validator, &document, path)?;
+        self.parse_value(document, path)
+    }
+
     fn check_schema(
         &self,
         validator: Option<&Validator>,
@@ -421,6 +452,23 @@ fn apply_property_status(properties: Vec<Property>) -> Vec<Property> {
                 property.orinium.support = value.support;
             }
             property
+        })
+        .collect()
+}
+
+/// Set each type status from the value whose type is `type-itself`.
+fn apply_type_status(types: Vec<CssType>) -> Vec<CssType> {
+    types
+        .into_iter()
+        .map(|mut css_type| {
+            if let Some(value) = css_type
+                .values
+                .iter()
+                .find(|value| value.value_type == TYPE_ITSELF_TYPE)
+            {
+                css_type.orinium.support = value.support;
+            }
+            css_type
         })
         .collect()
 }
@@ -498,18 +546,60 @@ fn check_property(
         }
     }
 
-    check_values(property, problems, type_names);
+    check_values(
+        &property.name,
+        &property.values,
+        PROPERTY_ITSELF_TYPE,
+        "property name",
+        problems,
+    );
+    check_value_type_refs(&property.values, problems, type_names);
     check_references(problems, "types", "type", &property.types, type_names);
 }
 
-fn check_values(property: &Property, problems: &mut Vec<String>, type_names: &BTreeSet<&str>) {
-    if property.values.is_empty() {
+fn check_type(css_type: &CssType, path: &Path, problems: &mut Vec<String>) {
+    check_record(
+        problems,
+        path,
+        &css_type.name,
+        &css_type.description,
+        &css_type.specifications,
+    );
+    if css_type.kind != Kind::Type {
+        problems.push(format!("kind: must be \"{}\"", Kind::Type));
+    }
+    check_text(problems, "syntax", &css_type.syntax);
+    check_values(
+        &css_type.name,
+        &css_type.values,
+        TYPE_ITSELF_TYPE,
+        "type name",
+        problems,
+    );
+}
+
+fn check_type_value_refs(
+    css_type: &CssType,
+    problems: &mut Vec<String>,
+    type_names: &BTreeSet<&str>,
+) {
+    check_value_type_refs(&css_type.values, problems, type_names);
+}
+
+fn check_values(
+    record_name: &str,
+    values: &[owc_core::PropertyValue],
+    itself_type: &str,
+    name_label: &str,
+    problems: &mut Vec<String>,
+) {
+    if values.is_empty() {
         problems.push("values: at least one value is required".to_string());
     }
 
     let mut itself = 0;
     let mut seen = BTreeSet::new();
-    for (index, value) in property.values.iter().enumerate() {
+    for (index, value) in values.iter().enumerate() {
         let field = format!("values[{index}]");
 
         if value.syntax.trim().is_empty() {
@@ -535,30 +625,39 @@ fn check_values(property: &Property, problems: &mut Vec<String>, type_names: &BT
 
         let value_type = &value.value_type;
         check_slug(problems, &format!("{field}.type"), value_type);
-        if value_type == PROPERTY_ITSELF_TYPE {
+        if value_type == itself_type {
             itself += 1;
-            if value.syntax != property.name {
+            if value.syntax != record_name {
                 problems.push(format!(
-                    "{field}.syntax: a {PROPERTY_ITSELF_TYPE} value must match the property name \"{}\"",
-                    property.name
+                    "{field}.syntax: a {itself_type} value must match the {name_label} \"{record_name}\""
                 ));
             }
-        }
-        if !type_names.contains(value_type.as_str()) {
-            problems.push(format!(
-                "{field}.type: unknown type \"{value_type}\" (no type file in this namespace)"
-            ));
         }
     }
 
     match itself {
         0 => problems.push(format!(
-            "values: one value with type \"{PROPERTY_ITSELF_TYPE}\" is required"
+            "values: one value with type \"{itself_type}\" is required"
         )),
         1 => {}
         _ => problems.push(format!(
-            "values: only one value may use type \"{PROPERTY_ITSELF_TYPE}\""
+            "values: only one value may use type \"{itself_type}\""
         )),
+    }
+}
+
+fn check_value_type_refs(
+    values: &[owc_core::PropertyValue],
+    problems: &mut Vec<String>,
+    type_names: &BTreeSet<&str>,
+) {
+    for (index, value) in values.iter().enumerate() {
+        let value_type = &value.value_type;
+        if !type_names.contains(value_type.as_str()) {
+            problems.push(format!(
+                "values[{index}].type: unknown type \"{value_type}\" (no type file in this namespace)"
+            ));
+        }
     }
 }
 

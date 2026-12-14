@@ -30,6 +30,7 @@ impl Fixture {
         let mut all = vec![
             ("metadata/dataset.toml", METADATA),
             ("css/types/property-itself.toml", PROPERTY_ITSELF),
+            ("css/types/type-itself.toml", TYPE_ITSELF),
         ];
         all.extend_from_slice(files);
 
@@ -80,8 +81,25 @@ syntax = "<property>"
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
 
-[orinium]
+[[values]]
+syntax = "property-itself"
 support = "unknown"
+type = "type-itself"
+"#;
+
+pub const TYPE_ITSELF: &str = r#"name = "type-itself"
+kind = "type"
+description = "The type itself."
+syntax = "<type>"
+
+[[specifications]]
+name = "CSS Values and Units Module Level 4"
+url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "type-itself"
+support = "unknown"
+type = "type-itself"
 "#;
 
 pub const DISPLAY: &str = r#"name = "display"
@@ -295,8 +313,10 @@ syntax = "<display-outside>"
 name = "CSS Display Module Level 3"
 url = "https://www.w3.org/TR/css-display-3/"
 
-[orinium]
+[[values]]
+syntax = "display-outside"
 support = "supported"
+type = "type-itself"
 "#;
 
 pub const DISPLAY_INSIDE: &str = r#"name = "display-inside"
@@ -308,8 +328,10 @@ syntax = "<display-inside>"
 name = "CSS Display Module Level 3"
 url = "https://www.w3.org/TR/css-display-3/"
 
-[orinium]
-support = "partial"
+[[values]]
+syntax = "display-inside"
+support = "supported"
+type = "type-itself"
 "#;
 
 pub const FIRST_TYPE: &str = r#"name = "first"
@@ -321,8 +343,10 @@ syntax = "<first>"
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
 
-[orinium]
+[[values]]
+syntax = "first"
 support = "supported"
+type = "type-itself"
 "#;
 
 pub const SECOND_TYPE: &str = r#"name = "second"
@@ -334,8 +358,10 @@ syntax = "<second>"
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
 
-[orinium]
-support = "partial"
+[[values]]
+syntax = "second"
+support = "supported"
+type = "type-itself"
 "#;
 
 pub const PROMISE: &str = r#"name = "promise"

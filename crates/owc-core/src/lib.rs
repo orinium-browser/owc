@@ -17,6 +17,11 @@ pub const FORMAT_VERSION: u32 = 1;
 /// listed in the support table, and the type has no page of its own.
 pub const PROPERTY_ITSELF_TYPE: &str = "property-itself";
 
+/// Type name that marks the value which stands for the type itself.
+///
+/// The status of that value is the status of the type.
+pub const TYPE_ITSELF_TYPE: &str = "type-itself";
+
 /// File name of the generated manifest, at the root of the output.
 pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
@@ -211,10 +216,16 @@ pub struct CssType {
     pub description: String,
     /// The type as it is written in CSS syntax, for example `<color>`.
     pub syntax: String,
+    /// Values that the type accepts.
+    #[serde(default)]
+    pub values: Vec<PropertyValue>,
     /// Specifications that define the type.
     #[serde(default)]
     pub specifications: Vec<Specification>,
     /// Orinium implementation status.
+    ///
+    /// Type files do not write this field: the schema rejects it, and the
+    /// loader overwrites it. It is the status of the `type-itself` value.
     #[serde(default)]
     pub orinium: OriniumSupport,
 }
