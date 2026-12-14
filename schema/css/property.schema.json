@@ -5,7 +5,13 @@
   "description": "A single CSS property definition in the OWC dataset.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "description", "categories", "values", "specifications"],
+  "required": [
+    "name",
+    "description",
+    "categories",
+    "values",
+    "specifications"
+  ],
   "properties": {
     "name": {
       "description": "CSS property name, for example `display`.",
@@ -40,13 +46,18 @@
             "const": "property-itself"
           }
         },
-        "required": ["type"]
+        "required": [
+          "type"
+        ]
       },
       "uniqueItems": true,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["syntax", "type"],
+        "required": [
+          "syntax",
+          "type"
+        ],
         "properties": {
           "syntax": {
             "description": "The value as written after the property name.",
@@ -56,7 +67,13 @@
           "support": {
             "description": "Support level in Orinium.",
             "type": "string",
-            "enum": ["supported", "partial", "not-yet", "unsupported", "unknown"]
+            "enum": [
+              "supported",
+              "partial",
+              "not-yet",
+              "unsupported",
+              "unknown"
+            ]
           },
           "reason": {
             "description": "Why the value is only partly supported. Allowed only with support = partial.",
@@ -89,7 +106,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "url"],
+        "required": [
+          "name",
+          "url"
+        ],
         "properties": {
           "name": {
             "description": "Title of the specification.",

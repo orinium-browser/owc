@@ -5,7 +5,14 @@
   "description": "A single CSS value type definition in the OWC dataset.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "kind", "description", "syntax", "values", "specifications"],
+  "required": [
+    "name",
+    "kind",
+    "description",
+    "syntax",
+    "values",
+    "specifications"
+  ],
   "properties": {
     "name": {
       "description": "Type name without angle brackets, for example `color`.",
@@ -39,13 +46,18 @@
             "const": "type-itself"
           }
         },
-        "required": ["type"]
+        "required": [
+          "type"
+        ]
       },
       "uniqueItems": true,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["syntax", "type"],
+        "required": [
+          "syntax",
+          "type"
+        ],
         "properties": {
           "syntax": {
             "description": "The value as written in CSS syntax.",
@@ -55,7 +67,13 @@
           "support": {
             "description": "Support level in Orinium.",
             "type": "string",
-            "enum": ["supported", "partial", "not-yet", "unsupported", "unknown"]
+            "enum": [
+              "supported",
+              "partial",
+              "not-yet",
+              "unsupported",
+              "unknown"
+            ]
           },
           "reason": {
             "description": "Why the value is only partly supported. Allowed only with support = partial.",
@@ -78,7 +96,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "url"],
+        "required": [
+          "name",
+          "url"
+        ],
         "properties": {
           "name": {
             "description": "Title of the specification.",
