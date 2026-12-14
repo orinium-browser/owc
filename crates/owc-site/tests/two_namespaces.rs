@@ -32,16 +32,18 @@ fn copies_json_and_writes_pages_for_every_namespace() {
   "schema_version": "0.1.0",
   "format_version": 1,
   "namespaces": {
-    "css": { "property_count": 0, "type_count": 0 },
-    "js": { "property_count": 0, "type_count": 0 }
+    "css": { "property_count": 0, "type_count": 0, "function_count": 0 },
+    "js": { "property_count": 0, "type_count": 0, "function_count": 0 }
   }
 }
 "#,
     );
     write_json(&data, "css/properties.json", "[]\n");
     write_json(&data, "css/types.json", "[]\n");
+    write_json(&data, "css/functions.json", "[]\n");
     write_json(&data, "js/properties.json", "[]\n");
     write_json(&data, "js/types.json", "[]\n");
+    write_json(&data, "js/functions.json", "[]\n");
 
     let output = Command::new(env!("CARGO_BIN_EXE_owc-site"))
         .arg("--data")
@@ -65,10 +67,14 @@ fn copies_json_and_writes_pages_for_every_namespace() {
         "data/manifest.json",
         "data/css/properties.json",
         "data/css/types.json",
+        "data/css/functions.json",
         "data/js/properties.json",
         "data/js/types.json",
+        "data/js/functions.json",
         "css/index.html",
+        "css/functions/index.html",
         "js/index.html",
+        "js/functions/index.html",
     ] {
         assert!(out.join(file).is_file(), "missing {file}");
     }
