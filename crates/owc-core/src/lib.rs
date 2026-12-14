@@ -195,6 +195,9 @@ pub struct Property {
     /// Specifications that define the property.
     #[serde(default)]
     pub specifications: Vec<Specification>,
+    /// Revision of the last confirmation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rev: Option<String>,
     /// Orinium implementation status.
     ///
     /// Property files do not write this field: the schema rejects it, and the
@@ -222,6 +225,9 @@ pub struct CssType {
     /// Specifications that define the type.
     #[serde(default)]
     pub specifications: Vec<Specification>,
+    /// Revision of the last confirmation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rev: Option<String>,
     /// Orinium implementation status.
     ///
     /// Type files do not write this field: the schema rejects it, and the

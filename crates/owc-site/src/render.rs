@@ -665,6 +665,7 @@ mod tests {
                         name: "CSS Display Module Level 3".to_string(),
                         url: "https://www.w3.org/TR/css-display-3/".to_string(),
                     }],
+                    rev: None,
                     orinium: OriniumSupport::new(SupportStatus::Supported),
                 }],
                 vec![
@@ -680,6 +681,7 @@ mod tests {
                             value_type: TYPE_ITSELF_TYPE.to_string(),
                         }],
                         specifications: Vec::new(),
+                        rev: None,
                         orinium: OriniumSupport::new(SupportStatus::Supported),
                     },
                     CssType {
@@ -694,6 +696,7 @@ mod tests {
                             value_type: TYPE_ITSELF_TYPE.to_string(),
                         }],
                         specifications: Vec::new(),
+                        rev: None,
                         orinium: OriniumSupport::new(SupportStatus::Supported),
                     },
                 ],

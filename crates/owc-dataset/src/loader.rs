@@ -532,6 +532,9 @@ fn check_property(
         &property.description,
         &property.specifications,
     );
+    if let Some(rev) = &property.rev {
+        check_text(problems, "rev", rev);
+    }
 
     if property.categories.is_empty() {
         problems.push("categories: at least one category is required".to_string());
@@ -569,6 +572,9 @@ fn check_type(css_type: &CssType, path: &Path, problems: &mut Vec<String>) {
         problems.push(format!("kind: must be \"{}\"", Kind::Type));
     }
     check_text(problems, "syntax", &css_type.syntax);
+    if let Some(rev) = &css_type.rev {
+        check_text(problems, "rev", rev);
+    }
     check_values(
         &css_type.name,
         &css_type.values,

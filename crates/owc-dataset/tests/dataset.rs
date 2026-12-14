@@ -361,6 +361,63 @@ fn generated_json_has_sorted_records_and_manifest() {
 }
 
 #[test]
+fn accepts_optional_rev() {
+    let fixture = Fixture::new(
+        "rev",
+        &[
+            (
+                "css/properties/display.toml",
+                r#"name = "display"
+description = "Specifies the display behavior of an element."
+rev = "abc123"
+
+categories = ["layout"]
+
+[[values]]
+syntax = "display"
+support = "supported"
+type = "property-itself"
+
+[[specifications]]
+name = "CSS Display Module Level 3"
+url = "https://www.w3.org/TR/css-display-3/"
+"#,
+            ),
+            (
+                "css/types/display-outside.toml",
+                r#"name = "display-outside"
+kind = "type"
+description = "Outer display type."
+syntax = "<display-outside>"
+rev = "def456"
+
+[[specifications]]
+name = "CSS Display Module Level 3"
+url = "https://www.w3.org/TR/css-display-3/"
+
+[[values]]
+syntax = "display-outside"
+support = "supported"
+type = "type-itself"
+"#,
+            ),
+        ],
+    );
+    let dataset = fixture.load().expect("fixture must load");
+    let css = css(&dataset);
+    assert_eq!(css.properties[0].rev.as_deref(), Some("abc123"));
+    assert_eq!(
+        css.types
+            .iter()
+            .find(|t| t.name == "display-outside")
+            .unwrap()
+            .rev
+            .as_deref(),
+        Some("def456")
+    );
+}
+
+#[test]
 fn writes_output_files() {
     let fixture = Fixture::new(
         "output",
