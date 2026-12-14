@@ -484,6 +484,10 @@ fn support_table(property: &Property, namespace: &Namespace) -> String {
     }
 
     for name in &property.types {
+        // A type already shown as a group of its values is not repeated here.
+        if groups.contains(&name.as_str()) {
+            continue;
+        }
         let Some(css_type) = namespace.types.iter().find(|item| item.name == *name) else {
             continue;
         };
@@ -816,6 +820,54 @@ mod tests {
             type_page(length_type(css(&data)), css(&data), &names(&data), "/")
                 .contains("Supported</span> in Orinium")
         );
+    }
+
+    #[test]
+    fn type_is_not_duplicated_when_it_has_values_and_is_listed_in_types() {
+        let color_type = CssType {
+            name: "color".to_string(),
+            kind: Kind::Type,
+            description: "A color value.".to_string(),
+            syntax: "<color>".to_string(),
+            values: vec![PropertyValue {
+                syntax: "color".to_string(),
+                support: SupportStatus::Supported,
+                reason: None,
+                value_type: TYPE_ITSELF_TYPE.to_string(),
+            }],
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        let property = Property {
+            name: "color".to_string(),
+            description: "Sets the foreground color.".to_string(),
+            categories: Vec::new(),
+            values: vec![
+                PropertyValue {
+                    syntax: "color".to_string(),
+                    support: SupportStatus::Supported,
+                    reason: None,
+                    value_type: PROPERTY_ITSELF_TYPE.to_string(),
+                },
+                PropertyValue {
+                    syntax: "currentColor".to_string(),
+                    support: SupportStatus::Supported,
+                    reason: None,
+                    value_type: "color".to_string(),
+                },
+            ],
+            types: vec!["color".to_string()],
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        let namespace = Namespace::new("css", vec![property], vec![color_type]);
+        let names = vec!["css".to_string()];
+        let html = property_page(&namespace.properties[0], &namespace, &names, "/");
+
+        let count = html.matches("&lt;color&gt;").count();
+        assert_eq!(count, 1, "the <color> type must appear only once: {html}");
     }
 
     #[test]
