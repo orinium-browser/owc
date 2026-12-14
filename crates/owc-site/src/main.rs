@@ -73,7 +73,11 @@ fn run(cli: &Cli) -> owc_site::Result<()> {
     // Every namespace is copied to `data/<namespace>/`, so a new namespace
     // needs no change here.
     for namespace in &data.namespaces {
-        for name in [namespace.properties_file(), namespace.types_file()] {
+        for name in [
+            namespace.properties_file(),
+            namespace.types_file(),
+            namespace.functions_file(),
+        ] {
             let from = cli.data.join(&name);
             let to = json_dir.join(&name);
             if let Some(parent) = to.parent() {
