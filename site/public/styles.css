@@ -51,15 +51,11 @@ code {
   border-bottom: 1px solid var(--border);
 }
 
-.brand {
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-}
-
 .brand-name {
+  font-weight: 700;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 1.1rem;
+  text-decoration: none;
 }
 
 .site-nav {

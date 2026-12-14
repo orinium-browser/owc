@@ -70,8 +70,9 @@ pub fn page(
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="{home}">OWC</a>
-      <span class="brand-name">Orinium Web Compatibility</span>
+      <a class="brand-name" href="{home}">
+        Orinium Web Compatibility
+      </a>
       <nav class="site-nav">
 {nav}      </nav>
     </header>
