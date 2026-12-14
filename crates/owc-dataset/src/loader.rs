@@ -1,0 +1,657 @@
+//! Loads property and type definitions from TOML files.
+
+use std::collections::{BTreeSet, HashMap};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use jsonschema::Validator;
+use owc_core::{
+    CssType, DatasetMetadata, Kind, Namespace, PROPERTY_ITSELF_TYPE, Property, Specification,
+    SupportStatus,
+};
+use serde::de::DeserializeOwned;
+
+use crate::error::{Error, Result};
+
+/// A validated dataset.
+#[derive(Debug, Clone)]
+pub struct Dataset {
+    /// Dataset-wide metadata.
+    pub metadata: DatasetMetadata,
+    /// Validated namespaces, in directory name order.
+    pub namespaces: Vec<Namespace>,
+}
+
+impl Dataset {
+    /// One namespace by name.
+    pub fn namespace(&self, name: &str) -> Option<&Namespace> {
+        self.namespaces
+            .iter()
+            .find(|namespace| namespace.name == name)
+    }
+
+    /// Number of property records in all namespaces.
+    pub fn property_count(&self) -> usize {
+        self.namespaces
+            .iter()
+            .map(|namespace| namespace.properties.len())
+            .sum()
+    }
+
+    /// Number of type records in all namespaces.
+    pub fn type_count(&self) -> usize {
+        self.namespaces
+            .iter()
+            .map(|namespace| namespace.types.len())
+            .sum()
+    }
+}
+
+/// Reads the OWC dataset from a data directory.
+///
+/// The directory holds `metadata/dataset.toml` and one directory per namespace,
+/// for example `css/properties/*.toml` and `css/types/*.toml`. A namespace is a
+/// directory with a `properties/` directory; the type directory is optional.
+#[derive(Debug, Clone)]
+pub struct Loader {
+    data_dir: PathBuf,
+    schema_path: Option<PathBuf>,
+}
+
+/// Compiled validators, one per record kind.
+#[derive(Default)]
+struct Schemas {
+    property: Option<Validator>,
+    ty: Option<Validator>,
+}
+
+impl Loader {
+    /// Create a loader for a data directory.
+    pub fn new(data_dir: impl Into<PathBuf>) -> Self {
+        Self {
+            data_dir: data_dir.into(),
+            schema_path: None,
+        }
+    }
+
+    /// Validate the records against JSON Schemas next to `schema_path`.
+    ///
+    /// `type.schema.json` is used when it exists in the same directory.
+    pub fn with_schema(mut self, schema_path: impl Into<PathBuf>) -> Self {
+        self.schema_path = Some(schema_path.into());
+        self
+    }
+
+    /// Load and validate the dataset.
+    pub fn load(&self) -> Result<Dataset> {
+        let metadata = self.load_metadata()?;
+        let schemas = self.compile_schemas()?;
+        let names = self.namespace_names()?;
+
+        if names.is_empty() {
+            return Err(Error::Invalid {
+                path: self.data_dir.clone(),
+                problems: vec![
+                    "no namespace directory found (expected <name>/properties)".to_string(),
+                ],
+            });
+        }
+
+        let mut namespaces = Vec::with_capacity(names.len());
+        for name in names {
+            let types = self.load_types(&name, schemas.ty.as_ref())?;
+            let type_names: BTreeSet<&str> = types
+                .iter()
+                .map(|css_type| css_type.name.as_str())
+                .collect();
+
+            let properties = self.load_properties(&name, schemas.property.as_ref(), &type_names)?;
+            namespaces.push(Namespace::new(
+                name,
+                apply_property_status(properties),
+                types,
+            ));
+        }
+
+        Ok(Dataset {
+            metadata,
+            namespaces,
+        })
+    }
+
+    /// Namespace directories in the data directory, sorted by name. The
+    /// metadata directory is not a namespace.
+    fn namespace_names(&self) -> Result<Vec<String>> {
+        let entries = fs::read_dir(&self.data_dir).map_err(|source| Error::Io {
+            path: self.data_dir.clone(),
+            action: "read data directory",
+            source,
+        })?;
+
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|source| Error::Io {
+                path: self.data_dir.clone(),
+                action: "read data directory",
+                source,
+            })?;
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(name) = entry.file_name().to_str().map(str::to_string) else {
+                continue;
+            };
+            if name == "metadata" || name.starts_with('.') {
+                continue;
+            }
+            if path.join("properties").is_dir() {
+                names.push(name);
+            }
+        }
+        names.sort();
+
+        Ok(names)
+    }
+
+    fn load_metadata(&self) -> Result<DatasetMetadata> {
+        let path = self.data_dir.join("metadata").join("dataset.toml");
+        let source = self.read(&path, "read dataset metadata")?;
+        let metadata: DatasetMetadata = self.parse(&source, &path)?;
+
+        let mut problems = Vec::new();
+        check_text(&mut problems, "name", &metadata.name);
+        check_text(&mut problems, "description", &metadata.description);
+        check_version(&mut problems, "version", &metadata.version);
+        check_version(&mut problems, "schema_version", &metadata.schema_version);
+
+        if problems.is_empty() {
+            Ok(metadata)
+        } else {
+            Err(Error::Invalid { path, problems })
+        }
+    }
+
+    fn compile_schemas(&self) -> Result<Schemas> {
+        let Some(path) = &self.schema_path else {
+            return Ok(Schemas::default());
+        };
+        let dir = path.parent().unwrap_or_else(|| Path::new("."));
+
+        Ok(Schemas {
+            property: Some(self.compile_schema(path)?),
+            ty: self.compile_optional_schema(&dir.join("type.schema.json"))?,
+        })
+    }
+
+    fn compile_schema(&self, path: &Path) -> Result<Validator> {
+        let source = self.read(path, "read schema")?;
+        let schema: serde_json::Value =
+            serde_json::from_str(&source).map_err(|error| Error::Schema {
+                path: path.to_path_buf(),
+                message: error.to_string(),
+            })?;
+
+        jsonschema::draft202012::options()
+            .offline()
+            .build(&schema)
+            .map_err(|error| Error::Schema {
+                path: path.to_path_buf(),
+                message: error.to_string(),
+            })
+    }
+
+    fn compile_optional_schema(&self, path: &Path) -> Result<Option<Validator>> {
+        if path.is_file() {
+            self.compile_schema(path).map(Some)
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn load_types(&self, namespace: &str, validator: Option<&Validator>) -> Result<Vec<CssType>> {
+        let mut types = Vec::new();
+        let mut seen: HashMap<String, PathBuf> = HashMap::new();
+
+        for path in self.record_files(namespace, "types")? {
+            let source = self.read(&path, "read type file")?;
+            let document: toml::Value = self.parse(&source, &path)?;
+            self.check_schema(validator, &document, &path)?;
+            let css_type: CssType = self.parse_value(document, &path)?;
+
+            if let Some(other) = seen.insert(css_type.name.clone(), path.clone()) {
+                return Err(Error::Duplicate {
+                    kind: "type",
+                    path,
+                    other,
+                    name: css_type.name,
+                });
+            }
+
+            let mut problems = Vec::new();
+            check_record(
+                &mut problems,
+                &path,
+                &css_type.name,
+                &css_type.description,
+                &css_type.specifications,
+            );
+            if css_type.kind != Kind::Type {
+                problems.push(format!("kind: must be \"{}\"", Kind::Type));
+            }
+            check_text(&mut problems, "syntax", &css_type.syntax);
+            if !problems.is_empty() {
+                return Err(Error::Invalid { path, problems });
+            }
+
+            types.push(css_type);
+        }
+
+        Ok(types)
+    }
+
+    fn load_properties(
+        &self,
+        namespace: &str,
+        validator: Option<&Validator>,
+        type_names: &BTreeSet<&str>,
+    ) -> Result<Vec<Property>> {
+        let files = self.record_files(namespace, "properties")?;
+        if files.is_empty() {
+            return Err(Error::Invalid {
+                path: self.data_dir.join(namespace).join("properties"),
+                problems: vec!["no property files found (expected *.toml)".to_string()],
+            });
+        }
+
+        let mut properties = Vec::with_capacity(files.len());
+        let mut seen: HashMap<String, PathBuf> = HashMap::new();
+
+        for path in files {
+            let source = self.read(&path, "read property file")?;
+            let property = self.parse_property(&source, &path, validator)?;
+
+            // Check the name before the per-file rules so a repeated name is
+            // reported as a duplicate, not as a name that differs from the
+            // second file name.
+            if let Some(other) = seen.insert(property.name.clone(), path.clone()) {
+                return Err(Error::Duplicate {
+                    kind: "property",
+                    path,
+                    other,
+                    name: property.name,
+                });
+            }
+
+            let mut problems = Vec::new();
+            check_property(&property, &path, &mut problems, type_names);
+            if !problems.is_empty() {
+                return Err(Error::Invalid { path, problems });
+            }
+
+            properties.push(property);
+        }
+
+        Ok(properties)
+    }
+
+    /// TOML files in one record directory of a namespace, sorted by path. A
+    /// missing directory returns no files.
+    fn record_files(&self, namespace: &str, name: &str) -> Result<Vec<PathBuf>> {
+        let dir = self.data_dir.join(namespace).join(name);
+        if !dir.is_dir() {
+            return Ok(Vec::new());
+        }
+
+        let entries = fs::read_dir(&dir).map_err(|source| Error::Io {
+            path: dir.clone(),
+            action: "read record directory",
+            source,
+        })?;
+
+        let mut files = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|source| Error::Io {
+                path: dir.clone(),
+                action: "read record directory",
+                source,
+            })?;
+            let path = entry.path();
+            if path.extension().and_then(|value| value.to_str()) == Some("toml") && path.is_file() {
+                files.push(path);
+            }
+        }
+        files.sort();
+
+        Ok(files)
+    }
+
+    /// Read one property file. A `[orinium]` table is rejected, also when no
+    /// schema is configured: the status comes from the `property-itself` value.
+    fn parse_property(
+        &self,
+        source: &str,
+        path: &Path,
+        validator: Option<&Validator>,
+    ) -> Result<Property> {
+        let document: toml::Value = self.parse(source, path)?;
+        if document.get("orinium").is_some() {
+            return Err(Error::Invalid {
+                path: path.to_path_buf(),
+                problems: vec![
+                    "orinium: property files must not set this table; set the support of the \
+                     property-itself value instead"
+                        .to_string(),
+                ],
+            });
+        }
+        self.check_schema(validator, &document, path)?;
+        self.parse_value(document, path)
+    }
+
+    fn check_schema(
+        &self,
+        validator: Option<&Validator>,
+        document: &toml::Value,
+        path: &Path,
+    ) -> Result<()> {
+        let Some(validator) = validator else {
+            return Ok(());
+        };
+
+        let instance = serde_json::to_value(document).map_err(|error| Error::Json {
+            path: path.to_path_buf(),
+            message: error.to_string(),
+        })?;
+
+        let problems: Vec<String> = validator
+            .iter_errors(&instance)
+            .map(|error| {
+                let field = field_path(&error.instance_path().to_string());
+                format!("{field}: {error}")
+            })
+            .collect();
+
+        if problems.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::Invalid {
+                path: path.to_path_buf(),
+                problems,
+            })
+        }
+    }
+
+    fn parse<T: DeserializeOwned>(&self, source: &str, path: &Path) -> Result<T> {
+        toml::from_str(source).map_err(|error| Error::Toml {
+            path: path.to_path_buf(),
+            message: error.to_string(),
+        })
+    }
+
+    fn parse_value<T: DeserializeOwned>(&self, value: toml::Value, path: &Path) -> Result<T> {
+        value.try_into().map_err(|error| Error::Toml {
+            path: path.to_path_buf(),
+            message: error.to_string(),
+        })
+    }
+
+    fn read(&self, path: &Path, action: &'static str) -> Result<String> {
+        fs::read_to_string(path).map_err(|source| Error::Io {
+            path: path.to_path_buf(),
+            action,
+            source,
+        })
+    }
+}
+
+/// Set each property status from the value whose type is `property-itself`.
+///
+/// Values and type references do not add up to the property status, so one
+/// partial value does not make the whole property partial.
+fn apply_property_status(properties: Vec<Property>) -> Vec<Property> {
+    properties
+        .into_iter()
+        .map(|mut property| {
+            if let Some(value) = property
+                .values
+                .iter()
+                .find(|value| value.value_type == PROPERTY_ITSELF_TYPE)
+            {
+                property.orinium.support = value.support;
+            }
+            property
+        })
+        .collect()
+}
+
+/// Turn a JSON Pointer such as `/specifications/0/url` into `specifications[0].url`.
+fn field_path(pointer: &str) -> String {
+    if pointer.is_empty() {
+        return "document".to_string();
+    }
+
+    let mut field = String::new();
+    for part in pointer.trim_start_matches('/').split('/') {
+        if !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()) {
+            field.push('[');
+            field.push_str(part);
+            field.push(']');
+        } else {
+            if !field.is_empty() {
+                field.push('.');
+            }
+            field.push_str(part);
+        }
+    }
+
+    field
+}
+
+/// Rules shared by properties and types.
+fn check_record(
+    problems: &mut Vec<String>,
+    path: &Path,
+    name: &str,
+    description: &str,
+    specifications: &[Specification],
+) {
+    let file_stem = path
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default();
+    if file_stem != name {
+        problems.push(format!(
+            "name: \"{name}\" does not match the file name \"{file_stem}.toml\""
+        ));
+    }
+
+    check_slug(problems, "name", name);
+    check_text(problems, "description", description);
+    check_specifications(problems, specifications);
+}
+
+fn check_property(
+    property: &Property,
+    path: &Path,
+    problems: &mut Vec<String>,
+    type_names: &BTreeSet<&str>,
+) {
+    check_record(
+        problems,
+        path,
+        &property.name,
+        &property.description,
+        &property.specifications,
+    );
+
+    if property.categories.is_empty() {
+        problems.push("categories: at least one category is required".to_string());
+    }
+    let mut categories = BTreeSet::new();
+    for (index, category) in property.categories.iter().enumerate() {
+        check_slug(problems, &format!("categories[{index}]"), category);
+        if !categories.insert(category) {
+            problems.push(format!(
+                "categories[{index}]: duplicate category \"{category}\""
+            ));
+        }
+    }
+
+    check_values(property, problems, type_names);
+    check_references(problems, "types", "type", &property.types, type_names);
+}
+
+fn check_values(property: &Property, problems: &mut Vec<String>, type_names: &BTreeSet<&str>) {
+    if property.values.is_empty() {
+        problems.push("values: at least one value is required".to_string());
+    }
+
+    let mut itself = 0;
+    let mut seen = BTreeSet::new();
+    for (index, value) in property.values.iter().enumerate() {
+        let field = format!("values[{index}]");
+
+        if value.syntax.trim().is_empty() {
+            problems.push(format!("{field}.syntax: must not be empty"));
+        }
+        if !seen.insert(value.syntax.as_str()) {
+            problems.push(format!(
+                "{field}.syntax: duplicate value \"{}\"",
+                value.syntax
+            ));
+        }
+
+        if let Some(reason) = &value.reason {
+            if reason.trim().is_empty() {
+                problems.push(format!("{field}.reason: must not be empty"));
+            }
+            if value.support != SupportStatus::Partial {
+                problems.push(format!(
+                    "{field}.reason: only allowed when support is \"partial\""
+                ));
+            }
+        }
+
+        let value_type = &value.value_type;
+        check_slug(problems, &format!("{field}.type"), value_type);
+        if value_type == PROPERTY_ITSELF_TYPE {
+            itself += 1;
+            if value.syntax != property.name {
+                problems.push(format!(
+                    "{field}.syntax: a {PROPERTY_ITSELF_TYPE} value must match the property name \"{}\"",
+                    property.name
+                ));
+            }
+        }
+        if !type_names.contains(value_type.as_str()) {
+            problems.push(format!(
+                "{field}.type: unknown type \"{value_type}\" (no type file in this namespace)"
+            ));
+        }
+    }
+
+    match itself {
+        0 => problems.push(format!(
+            "values: one value with type \"{PROPERTY_ITSELF_TYPE}\" is required"
+        )),
+        1 => {}
+        _ => problems.push(format!(
+            "values: only one value may use type \"{PROPERTY_ITSELF_TYPE}\""
+        )),
+    }
+}
+
+fn check_references(
+    problems: &mut Vec<String>,
+    field: &str,
+    label: &str,
+    values: &[String],
+    known: &BTreeSet<&str>,
+) {
+    let mut seen = BTreeSet::new();
+    for (index, value) in values.iter().enumerate() {
+        let path = format!("{field}[{index}]");
+        check_slug(problems, &path, value);
+        if !known.contains(value.as_str()) {
+            problems.push(format!(
+                "{path}: unknown {label} \"{value}\" (no type file in this namespace)"
+            ));
+        }
+        if !seen.insert(value) {
+            problems.push(format!("{path}: duplicate {label} \"{value}\""));
+        }
+    }
+}
+
+fn check_specifications(problems: &mut Vec<String>, specifications: &[Specification]) {
+    if specifications.is_empty() {
+        problems.push("specifications: at least one specification is required".to_string());
+    }
+    for (index, specification) in specifications.iter().enumerate() {
+        check_text(
+            problems,
+            &format!("specifications[{index}].name"),
+            &specification.name,
+        );
+        if !is_http_url(&specification.url) {
+            problems.push(format!(
+                "specifications[{index}].url: \"{}\" must be an absolute http(s) URL",
+                specification.url
+            ));
+        }
+    }
+}
+
+fn check_text(problems: &mut Vec<String>, field: &str, value: &str) {
+    if value.trim().is_empty() {
+        problems.push(format!("{field}: must not be empty"));
+    }
+}
+
+fn check_slug(problems: &mut Vec<String>, field: &str, value: &str) {
+    if !is_slug(value) {
+        problems.push(format!(
+            "{field}: \"{value}\" must be a lowercase name such as \"display\""
+        ));
+    }
+}
+
+fn check_version(problems: &mut Vec<String>, field: &str, value: &str) {
+    let parts: Vec<&str> = value.split('.').collect();
+    let valid = parts.len() == 3
+        && parts
+            .iter()
+            .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()));
+    if !valid {
+        problems.push(format!(
+            "{field}: \"{value}\" must be a version such as \"0.1.0\""
+        ));
+    }
+}
+
+fn is_slug(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.is_empty() || !bytes[0].is_ascii_lowercase() {
+        return false;
+    }
+
+    let mut previous_hyphen = false;
+    for &byte in &bytes[1..] {
+        match byte {
+            b'a'..=b'z' | b'0'..=b'9' => previous_hyphen = false,
+            b'-' if !previous_hyphen => previous_hyphen = true,
+            _ => return false,
+        }
+    }
+
+    !previous_hyphen
+}
+
+fn is_http_url(value: &str) -> bool {
+    let host = value
+        .strip_prefix("https://")
+        .or_else(|| value.strip_prefix("http://"));
+
+    matches!(host, Some(host) if !host.is_empty()) && !value.chars().any(char::is_whitespace)
+}

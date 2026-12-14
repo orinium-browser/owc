@@ -1,0 +1,22 @@
+[package]
+name = "owc-site"
+description = "Static website generator for Orinium Web Compatibility (OWC)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "owc_site"
+path = "src/lib.rs"
+
+[[bin]]
+name = "owc-site"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+owc-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

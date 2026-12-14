@@ -1,0 +1,871 @@
+//! Builds the HTML pages from the generated JSON.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use owc_core::{
+    CssType, MANIFEST_FILE_NAME, Manifest, Namespace, PROPERTY_ITSELF_TYPE, Property,
+    PropertyValue, Specification, SupportStatus,
+};
+use serde::de::DeserializeOwned;
+
+use crate::html::{escape, link, page};
+use crate::{Error, Result};
+
+/// Records loaded from the generated JSON.
+#[derive(Debug, Clone)]
+pub struct SiteData {
+    /// Dataset metadata.
+    pub manifest: Manifest,
+    /// Namespaces, in manifest key order.
+    pub namespaces: Vec<Namespace>,
+}
+
+impl SiteData {
+    /// Read `manifest.json` and one pair of record files for each namespace.
+    pub fn load(dir: &Path) -> Result<Self> {
+        let manifest: Manifest = read_json(&dir.join(MANIFEST_FILE_NAME))?;
+
+        let mut namespaces = Vec::with_capacity(manifest.namespaces.len());
+        for name in manifest.namespaces.keys() {
+            let namespace_dir = dir.join(name);
+            let mut properties: Vec<Property> = read_json(&namespace_dir.join("properties.json"))?;
+            let mut types: Vec<CssType> = read_json(&namespace_dir.join("types.json"))?;
+
+            properties.sort_by(|left, right| left.name.cmp(&right.name));
+            types.sort_by(|left, right| left.name.cmp(&right.name));
+
+            namespaces.push(Namespace::new(name.clone(), properties, types));
+        }
+
+        Ok(Self {
+            manifest,
+            namespaces,
+        })
+    }
+}
+
+fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let source = fs::read_to_string(path).map_err(|source| Error::Io {
+        path: path.to_path_buf(),
+        action: "read file",
+        source,
+    })?;
+
+    serde_json::from_str(&source).map_err(|error| Error::Json {
+        path: path.to_path_buf(),
+        message: error.to_string(),
+    })
+}
+
+/// Write every page into `out`. Static assets and JSON are copied separately.
+pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
+    let names: Vec<String> = data
+        .namespaces
+        .iter()
+        .map(|namespace| namespace.name.clone())
+        .collect();
+    let mut pages = vec![(PathBuf::from("index.html"), home_page(data, &names, base))];
+
+    for namespace in &data.namespaces {
+        let root = PathBuf::from(&namespace.name);
+        pages.push((
+            root.join("index.html"),
+            index_page(namespace, &data.manifest, &names, base),
+        ));
+        pages.push((
+            root.join("types/index.html"),
+            type_index_page(namespace, &names, base),
+        ));
+
+        for property in &namespace.properties {
+            pages.push((
+                root.join("properties")
+                    .join(&property.name)
+                    .join("index.html"),
+                property_page(property, namespace, &names, base),
+            ));
+        }
+        for css_type in &namespace.types {
+            if css_type.name == PROPERTY_ITSELF_TYPE {
+                continue;
+            }
+            pages.push((
+                root.join("types").join(&css_type.name).join("index.html"),
+                type_page(css_type, namespace, &names, base),
+            ));
+        }
+    }
+
+    for (relative, html) in pages {
+        let path = out.join(&relative);
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|source| Error::Io {
+                path: parent.to_path_buf(),
+                action: "create page directory",
+                source,
+            })?;
+        }
+        fs::write(&path, html).map_err(|source| Error::Io {
+            path,
+            action: "write page",
+            source,
+        })?;
+    }
+
+    Ok(())
+}
+
+/// The top page. It lists the namespaces in the dataset.
+pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
+    let mut items = String::new();
+    for namespace in &data.namespaces {
+        let counts = data
+            .manifest
+            .namespaces
+            .get(&namespace.name)
+            .cloned()
+            .unwrap_or_default();
+        items.push_str(&format!(
+            r#"        <li>
+          <p class="property-name"><a href="{href}">{label}</a></p>
+          <p class="property-description">{properties} properties and {types} value types.</p>
+        </li>
+"#,
+            href = link(base, &format!("{}/", namespace.name)),
+            label = escape(&namespace.name.to_uppercase()),
+            properties = counts.property_count,
+            types = counts.type_count,
+        ));
+    }
+
+    let body = format!(
+        r#"      <h1>Orinium Web Compatibility</h1>
+      <p class="lede">Compatibility data for the Orinium browser engine, generated from dataset version {version}.</p>
+
+      <ul class="property-list">
+{items}      </ul>
+"#,
+        version = escape(&data.manifest.dataset_version),
+    );
+
+    page(
+        base,
+        names,
+        "OWC — Orinium Web Compatibility",
+        "Compatibility data for the Orinium browser engine.",
+        &body,
+    )
+}
+
+/// The property list page of one namespace, with client-side search.
+pub fn index_page(
+    namespace: &Namespace,
+    manifest: &Manifest,
+    names: &[String],
+    base: &str,
+) -> String {
+    let label = namespace.name.to_uppercase();
+    let count = namespace.properties.len();
+    let noun = if count == 1 { "property" } else { "properties" };
+    let lede = format!(
+        "{count} {noun} in dataset version {}.",
+        escape(&manifest.dataset_version)
+    );
+
+    let mut items = String::new();
+    for property in &namespace.properties {
+        items.push_str(&property_card(property, &namespace.name, base));
+    }
+
+    let body = format!(
+        r#"      <h1>{label} properties</h1>
+      <p class="lede">{lede}</p>
+
+      <div class="search">
+        <label for="property-search">Search by name</label>
+        <input id="property-search" type="search" placeholder="for example: display" autocomplete="off" spellcheck="false" />
+        <p class="search-status" id="search-status" role="status"></p>
+      </div>
+
+      <ul class="property-list" id="property-list">
+{items}      </ul>
+
+      <p class="empty" id="search-empty" hidden>No property matches this search.</p>
+
+      <p class="dataset-link">
+        <a href="{json}">Dataset JSON</a> — generated from the TOML sources.
+      </p>
+
+      <script type="module" src="{script}"></script>
+"#,
+        json = link(base, &format!("data/{}/properties.json", namespace.name)),
+        script = link(base, "app.js"),
+    );
+
+    page(
+        base,
+        names,
+        &format!("OWC — {label} properties"),
+        &format!("{label} properties in the Orinium Web Compatibility dataset."),
+        &body,
+    )
+}
+
+/// One property detail page.
+pub fn property_page(
+    property: &Property,
+    namespace: &Namespace,
+    names: &[String],
+    base: &str,
+) -> String {
+    let label = namespace.name.to_uppercase();
+    let types = if property.types.is_empty() {
+        String::new()
+    } else {
+        section(
+            "Types",
+            &format!(
+                "          <ul class=\"record-list\">\n{}          </ul>\n",
+                record_links(base, &format!("{}/types", namespace.name), &property.types)
+            ),
+        )
+    };
+
+    let body = format!(
+        r#"      <nav class="breadcrumb">
+        <a href="{home}">{label} properties</a>
+        <span aria-hidden="true">/</span>
+        <span>{name}</span>
+      </nav>
+
+      <article>
+        <h1><code>{name}</code></h1>
+        <p class="kind">{label} property</p>
+        <p class="lede">{description}</p>
+
+        <section>
+          <h2>Categories</h2>
+{tags}
+        </section>
+
+{support}{types}        <section>
+          <h2>Specifications</h2>
+          <ul class="record-list">
+{specifications}          </ul>
+        </section>
+      </article>
+"#,
+        home = link(base, &format!("{}/", namespace.name)),
+        name = escape(&property.name),
+        description = escape(&property.description),
+        support = support_table(property, namespace),
+        tags = tag_list(&property.categories),
+        specifications = specification_links(&property.specifications),
+    );
+
+    page(
+        base,
+        names,
+        &format!("{} — OWC", property.name),
+        &property.description,
+        &body,
+    )
+}
+
+/// The type list page of one namespace.
+pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> String {
+    let label = namespace.name.to_uppercase();
+    let mut items = String::new();
+    for css_type in &namespace.types {
+        if css_type.name == PROPERTY_ITSELF_TYPE {
+            continue;
+        }
+        let users = type_users(namespace, &css_type.name);
+        items.push_str(&format!(
+            r#"        <li>
+          <p class="property-name"><a href="{href}"><code>{syntax}</code></a> {badge}</p>
+          <p class="property-description">{description}</p>
+          <p class="usage">{usage}</p>
+        </li>
+"#,
+            href = link(
+                base,
+                &format!("{}/types/{}/", namespace.name, css_type.name)
+            ),
+            syntax = escape(&css_type.syntax),
+            description = escape(&css_type.description),
+            badge = badge(css_type.orinium.support),
+            usage = usage_line(&users, &namespace.name, base),
+        ));
+    }
+
+    let body = format!(
+        r#"      <h1>{label} types</h1>
+      <p class="lede">{count} value types in the dataset. Each type links to the properties that accept it.</p>
+
+      <ul class="property-list">
+{items}      </ul>
+"#,
+        count = namespace.types.len(),
+    );
+
+    page(
+        base,
+        names,
+        &format!("OWC — {label} types"),
+        &format!("{label} value types in the Orinium Web Compatibility dataset."),
+        &body,
+    )
+}
+
+/// One type detail page.
+pub fn type_page(
+    css_type: &CssType,
+    namespace: &Namespace,
+    names: &[String],
+    base: &str,
+) -> String {
+    let label = namespace.name.to_uppercase();
+    let users = type_users(namespace, &css_type.name);
+
+    let body = format!(
+        r#"      <nav class="breadcrumb">
+        <a href="{index}">{label} types</a>
+        <span aria-hidden="true">/</span>
+        <span>{name}</span>
+      </nav>
+
+      <article>
+        <h1><code>{syntax}</code></h1>
+        <p class="kind">{label} type</p>
+{support}
+        <p class="lede">{description}</p>
+
+        <section>
+          <h2>Syntax</h2>
+          <p class="syntax"><code>{syntax}</code></p>
+        </section>
+
+        <section>
+          <h2>Used by</h2>
+{used_by}
+        </section>
+
+        <section>
+          <h2>Specifications</h2>
+          <ul class="record-list">
+{specifications}          </ul>
+        </section>
+      </article>
+"#,
+        index = link(base, &format!("{}/types/", namespace.name)),
+        name = escape(&css_type.name),
+        syntax = escape(&css_type.syntax),
+        description = escape(&css_type.description),
+        support = support_line(css_type.orinium.support),
+        used_by = used_by_section(&users, &namespace.name, base),
+        specifications = specification_links(&css_type.specifications),
+    );
+
+    page(
+        base,
+        names,
+        &format!("{} — OWC", css_type.name),
+        &css_type.description,
+        &body,
+    )
+}
+
+fn property_card(property: &Property, namespace: &str, base: &str) -> String {
+    format!(
+        r#"        <li data-property="{name}">
+          <p class="property-name"><a href="{href}"><code>{name}</code></a> {badge}</p>
+          <p class="property-description">{description}</p>
+{tags}        </li>
+"#,
+        href = link(base, &format!("{namespace}/properties/{}/", property.name)),
+        name = escape(&property.name),
+        description = escape(&property.description),
+        badge = badge(property.orinium.support),
+        tags = tag_list(&property.categories),
+    )
+}
+
+fn tag_list(values: &[String]) -> String {
+    if values.is_empty() {
+        return String::new();
+    }
+
+    let items: String = values
+        .iter()
+        .map(|value| format!("<li>{}</li>", escape(value)))
+        .collect();
+
+    format!("          <ul class=\"tags\">{items}</ul>\n")
+}
+
+fn record_links(base: &str, section: &str, names: &[String]) -> String {
+    names
+        .iter()
+        .map(|name| {
+            format!(
+                "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                link(base, &format!("{section}/{name}/")),
+                escape(name)
+            )
+        })
+        .collect()
+}
+
+fn specification_links(specifications: &[Specification]) -> String {
+    specifications
+        .iter()
+        .map(|specification| {
+            format!(
+                "            <li><a href=\"{}\" rel=\"noreferrer\">{}</a></li>\n",
+                escape(&specification.url),
+                escape(&specification.name)
+            )
+        })
+        .collect()
+}
+
+/// Support table for one property: the property itself, then each value and
+/// type it accepts, each with its own Orinium status.
+fn support_table(property: &Property, namespace: &Namespace) -> String {
+    let mut rows = format!(
+        "              <tr><th scope=\"row\"><code>{}</code></th><td>{}</td></tr>\n",
+        escape(&property.name),
+        badge(property.orinium.support)
+    );
+
+    // Groups keep the order in which they first appear. The value that stands
+    // for the property itself is not a value row.
+    let mut groups: Vec<&str> = Vec::new();
+    for value in property
+        .values
+        .iter()
+        .filter(|value| !is_property_itself(value))
+    {
+        let name = value.value_type.as_str();
+        if !groups.contains(&name) {
+            groups.push(name);
+        }
+    }
+
+    for group in &groups {
+        let Some(css_type) = namespace.types.iter().find(|item| item.name == *group) else {
+            continue;
+        };
+
+        let members: Vec<&PropertyValue> = property
+            .values
+            .iter()
+            .filter(|value| !is_property_itself(value))
+            .filter(|value| value.value_type == *group)
+            .collect();
+
+        // The group heading shows the combined status of its values. The
+        // status in the type file is only the fallback.
+        let statuses: Vec<SupportStatus> = members.iter().map(|value| value.support).collect();
+        let status = SupportStatus::combine(&statuses).unwrap_or(css_type.orinium.support);
+
+        rows.push_str(&format!(
+            "              <tr class=\"group-row\"><th colspan=\"2\" scope=\"rowgroup\"><code>{}</code> {}</th></tr>\n",
+            escape(&css_type.syntax),
+            badge(status)
+        ));
+
+        for value in members {
+            rows.push_str(&value_row(property, value));
+        }
+    }
+
+    for name in &property.types {
+        let Some(css_type) = namespace.types.iter().find(|item| item.name == *name) else {
+            continue;
+        };
+        rows.push_str(&format!(
+            "              <tr><th scope=\"row\"><code>{}</code></th><td>{}</td></tr>\n",
+            escape(&css_type.syntax),
+            badge(css_type.orinium.support)
+        ));
+    }
+
+    format!(
+        r#"        <section>
+          <h2>Orinium support</h2>
+          <table class="support-table">
+            <thead>
+              <tr><th scope="col">Item</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+{rows}            </tbody>
+          </table>
+        </section>
+
+"#
+    )
+}
+
+/// Whether a value stands for the property itself instead of one of its
+/// accepted values.
+fn is_property_itself(value: &PropertyValue) -> bool {
+    value.value_type == PROPERTY_ITSELF_TYPE
+}
+
+fn value_row(property: &Property, value: &PropertyValue) -> String {
+    let mut cell = badge(value.support);
+    if let Some(reason) = &value.reason {
+        cell.push_str(&format!(
+            " <span class=\"value-reason\">{}</span>",
+            escape(reason)
+        ));
+    }
+
+    format!(
+        "              <tr class=\"grouped\"><th scope=\"row\"><code>{}: {}</code></th><td>{cell}</td></tr>\n",
+        escape(&property.name),
+        escape(&value.syntax)
+    )
+}
+
+fn badge(support: SupportStatus) -> String {
+    format!(
+        "<span class=\"badge {}\">{}</span>",
+        support.as_str(),
+        support.label()
+    )
+}
+
+fn support_line(support: SupportStatus) -> String {
+    format!(
+        "        <p class=\"support\">{} in Orinium</p>\n",
+        badge(support)
+    )
+}
+
+fn section(heading: &str, content: &str) -> String {
+    format!("        <section>\n          <h2>{heading}</h2>\n{content}        </section>\n\n")
+}
+
+/// Properties that use a type, either through `types` or through the `type`
+/// of one of their values.
+fn type_users<'a>(namespace: &'a Namespace, name: &str) -> Vec<&'a Property> {
+    namespace
+        .properties
+        .iter()
+        .filter(|property| {
+            property.types.iter().any(|value| value == name)
+                || property.values.iter().any(|value| value.value_type == name)
+        })
+        .collect()
+}
+
+fn usage_line(users: &[&Property], namespace: &str, base: &str) -> String {
+    match users {
+        [] => "No property in the dataset uses it.".to_string(),
+        [only] => format!(
+            "Used by <a href=\"{}\"><code>{}</code></a>",
+            link(base, &format!("{namespace}/properties/{}/", only.name)),
+            escape(&only.name)
+        ),
+        users => format!("Used by {} properties", users.len()),
+    }
+}
+
+fn used_by_section(users: &[&Property], namespace: &str, base: &str) -> String {
+    if users.is_empty() {
+        return "          <p class=\"empty\">No property in the dataset uses it.</p>\n"
+            .to_string();
+    }
+
+    let items: String = users
+        .iter()
+        .map(|property| {
+            format!(
+                "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                link(base, &format!("{namespace}/properties/{}/", property.name)),
+                escape(&property.name)
+            )
+        })
+        .collect();
+
+    format!("          <ul class=\"record-list\">\n{items}          </ul>\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+    use std::path::PathBuf;
+
+    use owc_core::{
+        Kind, Manifest, NamespaceCounts, OriniumSupport, PropertyValue, Specification,
+        SupportStatus,
+    };
+
+    use super::*;
+
+    fn dataset() -> SiteData {
+        let mut namespaces = BTreeMap::new();
+        namespaces.insert(
+            "css".to_string(),
+            NamespaceCounts {
+                property_count: 1,
+                type_count: 2,
+            },
+        );
+
+        SiteData {
+            manifest: Manifest::new(
+                &owc_core::DatasetMetadata {
+                    name: "OWC test".to_string(),
+                    version: "0.1.0".to_string(),
+                    schema_version: "0.2.0".to_string(),
+                    description: "Test dataset.".to_string(),
+                },
+                namespaces,
+            ),
+            namespaces: vec![Namespace::new(
+                "css",
+                vec![Property {
+                    name: "display".to_string(),
+                    description: "Specifies <display> & more.".to_string(),
+                    categories: vec!["layout".to_string()],
+                    values: vec![
+                        PropertyValue {
+                            syntax: "block flow".to_string(),
+                            support: SupportStatus::Supported,
+                            reason: None,
+                            value_type: "display-legacy".to_string(),
+                        },
+                        PropertyValue {
+                            syntax: "grid".to_string(),
+                            support: SupportStatus::Partial,
+                            reason: Some("Grid layout is not implemented yet.".to_string()),
+                            value_type: "display-legacy".to_string(),
+                        },
+                        PropertyValue {
+                            syntax: "flow-root".to_string(),
+                            support: SupportStatus::Partial,
+                            reason: None,
+                            value_type: "display-legacy".to_string(),
+                        },
+                        PropertyValue {
+                            syntax: "display".to_string(),
+                            support: SupportStatus::Supported,
+                            reason: None,
+                            value_type: PROPERTY_ITSELF_TYPE.to_string(),
+                        },
+                    ],
+                    types: vec!["length".to_string()],
+                    specifications: vec![Specification {
+                        name: "CSS Display Module Level 3".to_string(),
+                        url: "https://www.w3.org/TR/css-display-3/".to_string(),
+                    }],
+                    orinium: OriniumSupport::new(SupportStatus::Supported),
+                }],
+                vec![
+                    CssType {
+                        name: "display-legacy".to_string(),
+                        kind: Kind::Type,
+                        description: "A grouped display value.".to_string(),
+                        syntax: "<display-legacy>".to_string(),
+                        specifications: Vec::new(),
+                        orinium: OriniumSupport::new(SupportStatus::Supported),
+                    },
+                    CssType {
+                        name: "length".to_string(),
+                        kind: Kind::Type,
+                        description: "A distance.".to_string(),
+                        syntax: "<length>".to_string(),
+                        specifications: Vec::new(),
+                        orinium: OriniumSupport::new(SupportStatus::Supported),
+                    },
+                ],
+            )],
+        }
+    }
+
+    fn css(data: &SiteData) -> &Namespace {
+        &data.namespaces[0]
+    }
+
+    fn names(data: &SiteData) -> Vec<String> {
+        data.namespaces
+            .iter()
+            .map(|namespace| namespace.name.clone())
+            .collect()
+    }
+
+    fn length_type(namespace: &Namespace) -> &CssType {
+        namespace
+            .types
+            .iter()
+            .find(|item| item.name == "length")
+            .expect("length type must exist")
+    }
+
+    #[test]
+    fn home_page_links_to_each_namespace() {
+        let data = dataset();
+        let html = home_page(&data, &names(&data), "/owc");
+
+        assert!(html.contains(r#"href="/owc/css/""#));
+        assert!(html.contains("1 properties and 2 value types."));
+    }
+
+    #[test]
+    fn navigation_lists_every_namespace() {
+        let html = page(
+            "/owc",
+            &["css".to_string(), "js".to_string()],
+            "OWC",
+            "Test page.",
+            "      <p>Body</p>\n",
+        );
+
+        assert!(html.contains(r#"href="/owc/css/""#));
+        assert!(html.contains(r#"href="/owc/js/""#));
+    }
+
+    #[test]
+    fn index_page_links_with_the_base_path() {
+        let data = dataset();
+        let html = index_page(css(&data), &data.manifest, &names(&data), "/owc");
+
+        assert!(html.contains(r#"href="/owc/css/properties/display/""#));
+        assert!(html.contains(r#"href="/owc/styles.css""#));
+        assert!(html.contains("1 property in dataset version 0.1.0."));
+        assert!(html.contains("data-property=\"display\""));
+    }
+
+    #[test]
+    fn pages_escape_dataset_text() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
+
+        assert!(html.contains("Specifies &lt;display&gt; &amp; more."));
+        assert!(!html.contains("<display>"));
+    }
+
+    #[test]
+    fn property_itself_value_is_not_a_row() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
+
+        assert!(!html.contains("display: display"), "{html}");
+        assert!(!html.contains(PROPERTY_ITSELF_TYPE), "{html}");
+    }
+
+    #[test]
+    fn group_status_comes_from_its_values() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
+
+        let group_row = html
+            .lines()
+            .find(|line| line.contains("group-row"))
+            .expect("group row must exist");
+
+        // The type file says supported, but one value is partial.
+        assert!(group_row.contains("badge partial"), "{group_row}");
+        assert!(!group_row.contains("badge supported"), "{group_row}");
+    }
+
+    #[test]
+    fn property_page_shows_type_links() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/owc");
+
+        assert!(html.contains(r#"href="/owc/css/types/length/""#));
+        assert!(html.contains("CSS Display Module Level 3"));
+    }
+
+    #[test]
+    fn pages_show_orinium_support() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
+
+        assert!(html.contains("<h2>Orinium support</h2>"));
+        assert!(html.contains("<th scope=\"row\"><code>display</code></th>"));
+        assert!(html.contains("<th scope=\"row\"><code>display: block flow</code></th>"));
+        assert!(html.contains("Grid layout is not implemented yet."));
+        assert!(html.contains("class=\"badge partial\""));
+        assert!(html.contains("class=\"group-row\""));
+        assert!(html.contains("<code>&lt;display-legacy&gt;</code>"));
+        assert!(html.contains("<th scope=\"row\"><code>&lt;length&gt;</code></th>"));
+        assert!(
+            type_page(length_type(css(&data)), css(&data), &names(&data), "/")
+                .contains("Supported</span> in Orinium")
+        );
+    }
+
+    #[test]
+    fn unsupported_records_get_another_badge() {
+        let mut data = dataset();
+        data.namespaces[0].properties[0].orinium = OriniumSupport::new(SupportStatus::Unsupported);
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
+
+        assert!(html.contains("badge unsupported\">Not supported"));
+    }
+
+    #[test]
+    fn type_page_lists_using_properties() {
+        let data = dataset();
+        let html = type_page(length_type(css(&data)), css(&data), &names(&data), "/owc");
+
+        assert!(html.contains("<h2>Used by</h2>"));
+        assert!(html.contains(r#"href="/owc/css/properties/display/""#));
+    }
+
+    #[test]
+    fn type_page_lists_properties_whose_values_use_the_type() {
+        let data = dataset();
+        let namespace = css(&data);
+        let css_type = namespace
+            .types
+            .iter()
+            .find(|item| item.name == "display-legacy")
+            .expect("display-legacy type must exist");
+        let html = type_page(css_type, namespace, &names(&data), "/owc");
+
+        assert!(
+            !html.contains("No property in the dataset uses it."),
+            "{html}"
+        );
+        assert!(html.contains(r#"href="/owc/css/properties/display/""#));
+    }
+
+    #[test]
+    fn type_page_shows_the_syntax() {
+        let data = dataset();
+        let html = type_page(length_type(css(&data)), css(&data), &names(&data), "/");
+
+        assert!(html.contains("<code>&lt;length&gt;</code>"));
+    }
+
+    #[test]
+    fn writes_one_page_per_record() {
+        let data = dataset();
+        let out = std::env::temp_dir().join(format!("owc-site-test-{}", std::process::id()));
+        std::fs::remove_dir_all(&out).ok();
+
+        write_pages(&data, "/owc", &out).expect("pages must be written");
+
+        let pages = [
+            "index.html",
+            "css/index.html",
+            "css/properties/display/index.html",
+            "css/types/index.html",
+            "css/types/length/index.html",
+        ];
+        for page in pages {
+            let path: PathBuf = out.join(page);
+            assert!(path.is_file(), "missing {}", path.display());
+        }
+
+        std::fs::remove_dir_all(&out).ok();
+    }
+}
