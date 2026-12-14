@@ -38,3 +38,39 @@ type = "position"
 syntax = "sticky"
 support = "supported"
 type = "position"
+
+[[inline_types]]
+name = "position"
+kind = "type"
+description = "A positioning keyword, such as `static`, `relative`, `absolute`, `fixed`, or `sticky`."
+syntax = "<position>"
+
+[[inline_types.values]]
+syntax = "position"
+support = "supported"
+type = "type-itself"
+
+[[inline_types.values]]
+syntax = "static"
+support = "supported"
+type = "position"
+
+[[inline_types.values]]
+syntax = "relative"
+support = "supported"
+type = "position"
+
+[[inline_types.values]]
+syntax = "absolute"
+support = "supported"
+type = "position"
+
+[[inline_types.values]]
+syntax = "fixed"
+support = "supported"
+type = "position"
+
+[[inline_types.values]]
+syntax = "sticky"
+support = "supported"
+type = "position"
