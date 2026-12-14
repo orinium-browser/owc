@@ -277,8 +277,9 @@ pub fn property_page(
 pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> String {
     let label = namespace.name.to_uppercase();
     let mut items = String::new();
+    let mut count = 0usize;
     for css_type in &namespace.types {
-        if css_type.name == PROPERTY_ITSELF_TYPE {
+        if css_type.name == PROPERTY_ITSELF_TYPE || css_type.name == TYPE_ITSELF_TYPE {
             continue;
         }
         let users = type_users(namespace, &css_type.name);
@@ -298,6 +299,7 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
             badge = badge(css_type.orinium.support),
             usage = usage_line(&users, &namespace.name, base),
         ));
+        count += 1;
     }
 
     let body = format!(
@@ -307,7 +309,6 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
       <ul class="property-list">
 {items}      </ul>
 "#,
-        count = namespace.types.len(),
     );
 
     page(
