@@ -81,7 +81,7 @@
             "minLength": 1
           },
           "type": {
-            "description": "Required. Name of the value type that this value belongs to. Must match a file in data/css/types/.",
+            "description": "Required. Name of the value type that this value belongs to. Must match a file in data/css/types/ or an inline type defined in inline_types.",
             "type": "string",
             "minLength": 1,
             "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"

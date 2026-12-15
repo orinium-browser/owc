@@ -131,22 +131,31 @@ impl Loader {
 
             let type_names: BTreeSet<&str> = all_type_names.iter().map(|s| s.as_str()).collect();
 
-            let properties = self.load_properties(&name, schemas.property.as_ref(), &type_names)?;
+            let mut properties =
+                self.load_properties(&name, schemas.property.as_ref(), &type_names)?;
 
-            // Merge inline types from properties into the namespace type list,
-            // skipping names that already have a dedicated type file.
+            // A dedicated type file takes precedence over an inline type with
+            // the same name. Drop those inline definitions so `inline_types`
+            // only holds types that have no type file and no type page.
+            let file_type_names: BTreeSet<String> =
+                types.iter().map(|css_type| css_type.name.clone()).collect();
+            for property in &mut properties {
+                property
+                    .inline_types
+                    .retain(|css_type| !file_type_names.contains(&css_type.name));
+            }
+
+            // Merge the remaining inline types from properties into the
+            // namespace type list.
             let mut inline_types: Vec<CssType> = Vec::new();
             for property in &properties {
                 inline_types.extend(property.inline_types.clone());
             }
             inline_types.sort_by(|left, right| left.name.cmp(&right.name));
             inline_types.dedup_by(|left, right| left.name == right.name);
-            for inline_type in inline_types {
-                if !types.iter().any(|t| t.name == inline_type.name) {
-                    types.push(inline_type);
-                }
-            }
+            types.extend(inline_types);
             types.sort_by(|left, right| left.name.cmp(&right.name));
+            let types = apply_type_status(types);
 
             let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
             namespaces.push(Namespace::new(
@@ -300,7 +309,7 @@ impl Loader {
             }
         }
 
-        Ok(apply_type_status(types))
+        Ok(types)
     }
 
     fn load_properties(
@@ -654,6 +663,24 @@ fn check_record(
     check_specifications(problems, specifications);
 }
 
+/// Rules for types, without the file name check. Inline types use this.
+fn check_type_fields(css_type: &CssType, problems: &mut Vec<String>) {
+    if css_type.kind != Kind::Type {
+        problems.push(format!("kind: must be \"{}\"", Kind::Type));
+    }
+    check_text(problems, "syntax", &css_type.syntax);
+    if let Some(rev) = &css_type.rev {
+        check_text(problems, "rev", rev);
+    }
+    check_values(
+        &css_type.name,
+        &css_type.values,
+        TYPE_ITSELF_TYPE,
+        "type name",
+        problems,
+    );
+}
+
 fn check_property(
     property: &Property,
     path: &Path,
@@ -693,6 +720,20 @@ fn check_property(
     );
     check_value_type_refs(&property.values, problems, type_names);
     check_references(problems, "types", "type", &property.types, type_names);
+
+    for (index, css_type) in property.inline_types.iter().enumerate() {
+        let mut inline_problems = Vec::new();
+        check_slug(&mut inline_problems, "name", &css_type.name);
+        check_text(&mut inline_problems, "description", &css_type.description);
+        if !css_type.specifications.is_empty() {
+            check_specifications(&mut inline_problems, &css_type.specifications);
+        }
+        check_type_fields(css_type, &mut inline_problems);
+        check_type_value_refs(css_type, &mut inline_problems, type_names);
+        for problem in inline_problems {
+            problems.push(format!("inline_types[{index}].{problem}"));
+        }
+    }
 }
 
 fn check_type(css_type: &CssType, path: &Path, problems: &mut Vec<String>) {
@@ -703,20 +744,7 @@ fn check_type(css_type: &CssType, path: &Path, problems: &mut Vec<String>) {
         &css_type.description,
         &css_type.specifications,
     );
-    if css_type.kind != Kind::Type {
-        problems.push(format!("kind: must be \"{}\"", Kind::Type));
-    }
-    check_text(problems, "syntax", &css_type.syntax);
-    if let Some(rev) = &css_type.rev {
-        check_text(problems, "rev", rev);
-    }
-    check_values(
-        &css_type.name,
-        &css_type.values,
-        TYPE_ITSELF_TYPE,
-        "type name",
-        problems,
-    );
+    check_type_fields(css_type, problems);
 }
 
 fn check_type_value_refs(
@@ -763,7 +791,7 @@ fn check_function_value_refs(
         }
         if !type_names.contains(value_type.as_str()) {
             problems.push(format!(
-                "values[{index}].type: unknown type \"{value_type}\" (no type file in this namespace)"
+                "values[{index}].type: unknown type \"{value_type}\" (no type file or inline type in this namespace)"
             ));
         }
     }
@@ -838,7 +866,7 @@ fn check_value_type_refs(
         let value_type = &value.value_type;
         if !type_names.contains(value_type.as_str()) {
             problems.push(format!(
-                "values[{index}].type: unknown type \"{value_type}\" (no type file in this namespace)"
+                "values[{index}].type: unknown type \"{value_type}\" (no type file or inline type in this namespace)"
             ));
         }
     }
@@ -857,7 +885,7 @@ fn check_references(
         check_slug(problems, &path, value);
         if !known.contains(value.as_str()) {
             problems.push(format!(
-                "{path}: unknown {label} \"{value}\" (no type file in this namespace)"
+                "{path}: unknown {label} \"{value}\" (no type file or inline type in this namespace)"
             ));
         }
         if !seen.insert(value) {
@@ -936,4 +964,155 @@ fn is_http_url(value: &str) -> bool {
         .or_else(|| value.strip_prefix("http://"));
 
     matches!(host, Some(host) if !host.is_empty()) && !value.chars().any(char::is_whitespace)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write(path: &Path, text: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn type_file_takes_precedence_over_inline_type() {
+        let root = std::env::temp_dir().join(format!("owc-loader-inline-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+
+        write(
+            &root.join("metadata/dataset.toml"),
+            r#"name = "Test"
+version = "0.1.0"
+schema_version = "0.1.0"
+description = "Test dataset."
+"#,
+        );
+        write(
+            &root.join("css/types/type-itself.toml"),
+            r#"name = "type-itself"
+kind = "type"
+description = "The type itself."
+syntax = "<type>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "type-itself"
+support = "unknown"
+type = "type-itself"
+"#,
+        );
+        write(
+            &root.join("css/types/property-itself.toml"),
+            r#"name = "property-itself"
+kind = "type"
+description = "The property itself."
+syntax = "<property>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "property-itself"
+support = "unknown"
+type = "type-itself"
+"#,
+        );
+        write(
+            &root.join("css/types/foo.toml"),
+            r#"name = "foo"
+kind = "type"
+description = "Foo from a type file."
+syntax = "<foo-file>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "foo"
+support = "supported"
+type = "type-itself"
+"#,
+        );
+        write(
+            &root.join("css/properties/a.toml"),
+            r#"name = "a"
+description = "A property."
+categories = ["layout"]
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "a"
+support = "supported"
+type = "property-itself"
+
+[[values]]
+syntax = "foo"
+support = "supported"
+type = "foo"
+
+[[values]]
+syntax = "bar"
+support = "supported"
+type = "bar"
+
+[[inline_types]]
+name = "foo"
+kind = "type"
+description = "Foo defined inline."
+syntax = "<foo-inline>"
+
+[[inline_types.values]]
+syntax = "foo"
+support = "supported"
+type = "type-itself"
+
+[[inline_types]]
+name = "bar"
+kind = "type"
+description = "Bar defined inline."
+syntax = "<bar>"
+
+[[inline_types.values]]
+syntax = "bar"
+support = "partial"
+type = "type-itself"
+"#,
+        );
+
+        let dataset = Loader::new(&root).load().expect("dataset must load");
+        let namespace = dataset.namespace("css").unwrap();
+        let property = &namespace.properties[0];
+
+        assert_eq!(
+            property
+                .inline_types
+                .iter()
+                .map(|css_type| css_type.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["bar"]
+        );
+        let foo = namespace
+            .types
+            .iter()
+            .find(|css_type| css_type.name == "foo")
+            .unwrap();
+        assert_eq!(foo.syntax, "<foo-file>");
+        let bar = namespace
+            .types
+            .iter()
+            .find(|css_type| css_type.name == "bar")
+            .unwrap();
+        assert_eq!(bar.orinium.support, SupportStatus::Partial);
+
+        fs::remove_dir_all(&root).ok();
+    }
 }

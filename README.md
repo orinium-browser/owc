@@ -338,6 +338,13 @@ support = "supported"
 type = "color"
 ```
 
+A property can also define a value type inline in its `inline_types` array.
+Use this for a type that has no dedicated file in `data/css/types/`. Inline
+types are merged into the namespace type list and can be referenced by `types`
+and by value `type` fields. They do not get a type page and are not listed on
+the type list page. A dedicated type file takes precedence over an inline type
+with the same name.
+
 A function file in `data/css/functions/` defines exactly one CSS function. The
 file name must match the `name` field:
 

@@ -93,7 +93,7 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
             ));
         }
         for css_type in &namespace.types {
-            if css_type.name == PROPERTY_ITSELF_TYPE || css_type.name == TYPE_ITSELF_TYPE {
+            if !has_type_page(namespace, &css_type.name) {
                 continue;
             }
             pages.push((
@@ -241,7 +241,7 @@ pub fn property_page(
             "Types",
             &format!(
                 "          <ul class=\"record-list\">\n{}          </ul>\n",
-                record_links(base, &format!("{}/types", namespace.name), &property.types)
+                type_links(namespace, base, &property.types)
             ),
         )
     };
@@ -293,7 +293,7 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
     let mut items = String::new();
     let mut count = 0usize;
     for css_type in &namespace.types {
-        if css_type.name == PROPERTY_ITSELF_TYPE || css_type.name == TYPE_ITSELF_TYPE {
+        if !has_type_page(namespace, &css_type.name) {
             continue;
         }
         let users = type_users(namespace, &css_type.name);
@@ -603,15 +603,35 @@ fn tag_list(values: &[String]) -> String {
     format!("          <ul class=\"tags\">{items}</ul>\n")
 }
 
-fn record_links(base: &str, section: &str, names: &[String]) -> String {
+/// Whether a type has a page of its own. Special types (`property-itself`,
+/// `type-itself`) and inline-only types do not have a page. The loader drops
+/// inline definitions that a dedicated type file overrides, so a name in
+/// `inline_types` has no type file.
+fn has_type_page(namespace: &Namespace, name: &str) -> bool {
+    if name == PROPERTY_ITSELF_TYPE || name == TYPE_ITSELF_TYPE {
+        return false;
+    }
+    !namespace.properties.iter().any(|property| {
+        property
+            .inline_types
+            .iter()
+            .any(|css_type| css_type.name == name)
+    })
+}
+
+fn type_links(namespace: &Namespace, base: &str, names: &[String]) -> String {
     names
         .iter()
         .map(|name| {
-            format!(
-                "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
-                link(base, &format!("{section}/{name}/")),
-                escape(name)
-            )
+            if has_type_page(namespace, name) {
+                format!(
+                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                    link(base, &format!("{}/types/{}/", namespace.name, name)),
+                    escape(name)
+                )
+            } else {
+                format!("            <li><code>{}</code></li>\n", escape(name))
+            }
         })
         .collect()
 }
@@ -1177,6 +1197,53 @@ mod tests {
     #[test]
     fn rev_line_omits_when_absent() {
         assert!(rev_line(&None).is_empty());
+    }
+
+    #[test]
+    fn inline_type_has_no_page_and_is_not_listed() {
+        let mut data = dataset();
+        let inline_type = CssType {
+            name: "flex".to_string(),
+            kind: Kind::Type,
+            description: "A flex value.".to_string(),
+            syntax: "<flex>".to_string(),
+            values: vec![PropertyValue {
+                syntax: "flex".to_string(),
+                support: SupportStatus::Supported,
+                reason: None,
+                value_type: TYPE_ITSELF_TYPE.to_string(),
+            }],
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        data.namespaces[0].properties[0]
+            .inline_types
+            .push(inline_type.clone());
+        data.namespaces[0].properties[0]
+            .types
+            .push("flex".to_string());
+        data.namespaces[0].types.push(inline_type);
+
+        let namespace = css(&data);
+        let index = type_index_page(namespace, &names(&data), "/owc");
+        assert!(!index.contains("types/flex/"), "{index}");
+        assert!(!index.contains("&lt;flex&gt;"), "{index}");
+        assert!(index.contains("2 value types"), "{index}");
+
+        let property = property_page(&namespace.properties[0], namespace, &names(&data), "/owc");
+        assert!(!property.contains("/types/flex/"), "{property}");
+        assert!(
+            property.contains("<li><code>flex</code></li>"),
+            "{property}"
+        );
+
+        let out = std::env::temp_dir().join(format!("owc-site-inline-{}", std::process::id()));
+        std::fs::remove_dir_all(&out).ok();
+        write_pages(&data, "/owc", &out).expect("pages must be written");
+        assert!(!out.join("css/types/flex/index.html").exists());
+        assert!(out.join("css/types/length/index.html").is_file());
+        std::fs::remove_dir_all(&out).ok();
     }
 
     #[test]
