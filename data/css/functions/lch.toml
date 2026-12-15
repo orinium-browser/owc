@@ -1,0 +1,19 @@
+name = "lch"
+description = "Defines a color in the CIE LCH color space."
+support = false
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
+
+[[values]]
+syntax = "Alpha parameter"
+support = "not-yet"
+type = "case"
+
+[[values]]
+syntax = "Relative LCH colors"
+support = "not-yet"
+type = "case"

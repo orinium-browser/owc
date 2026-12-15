@@ -1,0 +1,19 @@
+name = "lab"
+description = "Defines a color in the CIE L*a*b* color space."
+support = true
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
+
+[[values]]
+syntax = "Alpha parameter"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Relative Lab colors"
+support = "not-yet"
+type = "case"
