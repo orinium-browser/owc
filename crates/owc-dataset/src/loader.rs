@@ -157,6 +157,8 @@ impl Loader {
             types.sort_by(|left, right| left.name.cmp(&right.name));
             let types = apply_type_status(types);
 
+            infer_property_values(&mut properties, &types);
+
             let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
             namespaces.push(Namespace::new(
                 name,
@@ -560,6 +562,60 @@ impl Loader {
             action,
             source,
         })
+    }
+}
+
+/// Add values that a property's associated types define but the property does
+/// not list itself.
+///
+/// Associated types are the names in `types` and the inline types of the
+/// property. Explicit property values take precedence by `syntax`. A value
+/// that more than one type provides is added once, and its `type` becomes the
+/// associated type that provided it. Type marker values (`type-itself`) are
+/// never inferred.
+fn infer_property_values(properties: &mut [Property], types: &[CssType]) {
+    let by_name: HashMap<&str, &CssType> = types
+        .iter()
+        .map(|css_type| (css_type.name.as_str(), css_type))
+        .collect();
+
+    for property in properties {
+        let mut seen: BTreeSet<String> = property
+            .values
+            .iter()
+            .map(|value| value.syntax.clone())
+            .collect();
+
+        let mut associated: Vec<&str> = Vec::new();
+        for name in property.types.iter().map(String::as_str).chain(
+            property
+                .inline_types
+                .iter()
+                .map(|css_type| css_type.name.as_str()),
+        ) {
+            if !associated.contains(&name) {
+                associated.push(name);
+            }
+        }
+
+        let mut inferred = Vec::new();
+        for name in associated {
+            let Some(css_type) = by_name.get(name) else {
+                continue;
+            };
+            for value in &css_type.values {
+                if value.value_type == TYPE_ITSELF_TYPE {
+                    continue;
+                }
+                if !seen.insert(value.syntax.clone()) {
+                    continue;
+                }
+                let mut inferred_value = value.clone();
+                inferred_value.value_type = css_type.name.clone();
+                inferred.push(inferred_value);
+            }
+        }
+        property.values.extend(inferred);
     }
 }
 
@@ -1112,6 +1168,247 @@ type = "type-itself"
             .find(|css_type| css_type.name == "bar")
             .unwrap();
         assert_eq!(bar.orinium.support, SupportStatus::Partial);
+
+        fs::remove_dir_all(&root).ok();
+    }
+    #[test]
+    fn infers_missing_property_values_from_associated_types() {
+        let root = std::env::temp_dir().join(format!("owc-loader-inferred-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+
+        write(
+            &root.join("metadata/dataset.toml"),
+            r#"name = "Test"
+version = "0.1.0"
+schema_version = "0.1.0"
+description = "Test dataset."
+"#,
+        );
+        for marker in [
+            r#"name = "type-itself"
+kind = "type"
+description = "The type itself."
+syntax = "<type>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "type-itself"
+support = "unknown"
+type = "type-itself"
+"#,
+            r#"name = "property-itself"
+kind = "type"
+description = "The property itself."
+syntax = "<property>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "property-itself"
+support = "unknown"
+type = "type-itself"
+"#,
+        ] {
+            let name = if marker.contains("property-itself") {
+                "property-itself"
+            } else {
+                "type-itself"
+            };
+            write(&root.join(format!("css/types/{name}.toml")), marker);
+        }
+        write(
+            &root.join("css/types/foo.toml"),
+            r#"name = "foo"
+kind = "type"
+description = "Foo type."
+syntax = "<foo>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "foo"
+support = "supported"
+type = "type-itself"
+
+[[values]]
+syntax = "shared"
+support = "supported"
+type = "foo"
+
+[[values]]
+syntax = "from-foo"
+support = "partial"
+reason = "Partly supported."
+type = "foo"
+
+[[values]]
+syntax = "from-other-type"
+support = "supported"
+type = "bar"
+"#,
+        );
+        write(
+            &root.join("css/types/bar.toml"),
+            r#"name = "bar"
+kind = "type"
+description = "Bar type."
+syntax = "<bar>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "bar"
+support = "supported"
+type = "type-itself"
+
+[[values]]
+syntax = "shared"
+support = "not-yet"
+type = "bar"
+
+[[values]]
+syntax = "from-bar"
+support = "supported"
+type = "bar"
+"#,
+        );
+        write(
+            &root.join("css/types/empty.toml"),
+            r#"name = "empty"
+kind = "type"
+description = "A type with no value of its own."
+syntax = "<empty>"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "empty"
+support = "supported"
+type = "type-itself"
+"#,
+        );
+        write(
+            &root.join("css/properties/a.toml"),
+            r#"name = "a"
+description = "A property with associated types."
+categories = ["layout"]
+types = ["foo", "bar", "empty"]
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "a"
+support = "supported"
+type = "property-itself"
+
+[[values]]
+syntax = "shared"
+support = "unsupported"
+type = "foo"
+
+[[values]]
+syntax = "only-explicit"
+support = "supported"
+type = "foo"
+"#,
+        );
+        write(
+            &root.join("css/properties/b.toml"),
+            r#"name = "b"
+description = "A property with an inline type."
+categories = ["layout"]
+types = []
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[values]]
+syntax = "b"
+support = "supported"
+type = "property-itself"
+
+[[inline_types]]
+name = "inline"
+kind = "type"
+description = "Inline type."
+syntax = "<inline>"
+
+[[inline_types.values]]
+syntax = "inline"
+support = "supported"
+type = "type-itself"
+
+[[inline_types.values]]
+syntax = "inline-value"
+support = "supported"
+type = "inline"
+"#,
+        );
+
+        let dataset = Loader::new(&root).load().expect("dataset must load");
+        let namespace = dataset.namespace("css").unwrap();
+
+        let a = namespace
+            .properties
+            .iter()
+            .find(|property| property.name == "a")
+            .unwrap();
+        let values: Vec<(&str, SupportStatus, &str)> = a
+            .values
+            .iter()
+            .map(|value| {
+                (
+                    value.syntax.as_str(),
+                    value.support,
+                    value.value_type.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            values,
+            vec![
+                ("a", SupportStatus::Supported, "property-itself"),
+                ("shared", SupportStatus::Unsupported, "foo"),
+                ("only-explicit", SupportStatus::Supported, "foo"),
+                ("from-foo", SupportStatus::Partial, "foo"),
+                ("from-other-type", SupportStatus::Supported, "foo"),
+                ("from-bar", SupportStatus::Supported, "bar"),
+            ]
+        );
+        assert_eq!(
+            a.values
+                .iter()
+                .filter(|value| value.syntax == "shared")
+                .count(),
+            1
+        );
+
+        let b = namespace
+            .properties
+            .iter()
+            .find(|property| property.name == "b")
+            .unwrap();
+        assert_eq!(
+            b.values
+                .iter()
+                .map(|value| value.syntax.as_str())
+                .collect::<Vec<_>>(),
+            vec!["b", "inline-value"]
+        );
 
         fs::remove_dir_all(&root).ok();
     }

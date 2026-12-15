@@ -300,6 +300,13 @@ The site shows the reason next to the badge in the support table.
 `data/css/types/`. The tool reports an unknown or repeated name with the file
 and the field.
 
+A property value that an associated type (`types` or `inline_types`) defines
+but the property does not list in `values` is added from the type. The added
+value has that associated type as its `type`. Explicit property values take
+precedence over inferred values, and a value that more than one associated
+type defines is added only once. Type marker values (`type-itself`) are not
+inferred.
+
 A property file has no `[orinium]` table. The loader rejects the table, also
 when no schema is configured. The loader copies the `support` of the
 `property-itself` value into the property status. When that value has no
