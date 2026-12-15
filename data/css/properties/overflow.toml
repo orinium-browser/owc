@@ -15,31 +15,6 @@ support = "supported"
 type = "property-itself"
 
 [[values]]
-syntax = "visible"
-support = "supported"
-type = "overflow"
-
-[[values]]
-syntax = "hidden"
-support = "supported"
-type = "overflow"
-
-[[values]]
-syntax = "scroll"
-support = "supported"
-type = "overflow"
-
-[[values]]
-syntax = "auto"
-support = "supported"
-type = "overflow"
-
-[[values]]
-syntax = "clip"
-support = "supported"
-type = "overflow"
-
-[[values]]
 syntax = "Multiple keyword syntax for overflow-x and overflow-y"
 support = "supported"
 type = "case"
