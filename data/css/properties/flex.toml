@@ -1,0 +1,47 @@
+name = "flex"
+description = "Sets the flex grow, shrink, and basis all at once."
+categories = ["layout", "shorthand"]
+types = ["length", "percentage"]
+support = "supported"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Flexible Box Layout Module Level 1"
+url = "https://www.w3.org/TR/css-flexbox-1/"
+
+[[values]]
+syntax = "<number>"
+support = "supported"
+type = "number"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "flex"
+description = "A flex keyword, such as `auto`, `initial`, or `none`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "initial"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "content"
+support = "not-yet"

@@ -1,0 +1,83 @@
+name = "grid"
+description = "Sets all grid properties at once."
+categories = ["layout", "shorthand"]
+types = ["length", "percentage"]
+support = "supported"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Grid Layout Module Level 1"
+url = "https://www.w3.org/TR/css-grid-1/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "none"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Explicit track lists for grid-template-rows and grid-template-columns"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Line names in track lists"
+support = "partial"
+reason = "Line names are dropped and do not affect placement."
+type = "case"
+
+[[values]]
+syntax = "auto-flow keyword syntax"
+support = "not-yet"
+type = "case"
+
+[[values]]
+syntax = "Area string syntax for grid-template-areas"
+support = "not-yet"
+type = "case"
+
+[[inline_types]]
+name = "grid-track"
+description = "A grid track size, such as `auto`, `1fr`, or `minmax(0, 1fr)`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "partial"
+reason = "Sized as `auto` for now."
+
+[[inline_types.values]]
+syntax = "max-content"
+support = "partial"
+reason = "Sized as `auto` for now."
+
+[[inline_types.values]]
+syntax = "fit-content()"
+support = "partial"
+reason = "Sized as `auto` for now."
+
+[[inline_types.values]]
+syntax = "minmax()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeat()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "<flex>"
+support = "supported"

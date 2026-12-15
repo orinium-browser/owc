@@ -1,0 +1,51 @@
+name = "width"
+description = "Sets an element's width."
+categories = ["box-model"]
+types = ["length", "percentage"]
+support = "supported"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 3"
+url = "https://www.w3.org/TR/css-sizing-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "width"
+description = "A width value, such as `auto`, `100px`, or `50%`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types]]
+name = "box-size"
+description = "A CSS box sizing keyword, such as `min-content`, `max-content`, `fit-content`, or `stretch`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "max-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "fit-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "stretch"
+support = "not-yet"

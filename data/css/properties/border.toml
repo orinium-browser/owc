@@ -1,0 +1,89 @@
+name = "border"
+description = "Sets all border properties at once."
+categories = ["shorthand"]
+types = ["length"]
+support = "supported"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<color>"
+support = "supported"
+type = "color"
+
+[[inline_types]]
+name = "border-width"
+description = "A border width keyword, such as `thin`, `medium`, or `thick`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "thin"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "medium"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "thick"
+support = "supported"
+
+[[inline_types]]
+name = "border-style"
+description = "A border style keyword, such as `solid`, `dashed`, or `dotted`."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "solid"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "dashed"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "dotted"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "inset"
+support = "partial"
+reason = "Rendered as a solid border for now."
+
+[[inline_types.values]]
+syntax = "outset"
+support = "partial"
+reason = "Rendered as a solid border for now."
+
+[[inline_types.values]]
+syntax = "groove"
+support = "partial"
+reason = "Rendered as a solid border for now."
+
+[[inline_types.values]]
+syntax = "ridge"
+support = "partial"
+reason = "Rendered as a solid border for now."
+
+[[inline_types.values]]
+syntax = "double"
+support = "partial"
+reason = "Rendered as a solid border for now."
+
+[[inline_types.values]]
+syntax = "hidden"
+support = "partial"
+reason = "Rendered as a solid border for now."

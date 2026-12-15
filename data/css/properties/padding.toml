@@ -1,0 +1,41 @@
+name = "padding"
+description = "Sets the padding area on all four sides of an element."
+categories = ["box-model", "shorthand"]
+types = ["length", "percentage"]
+support = "supported"
+
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+
+[[specifications]]
+name = "CSS Box Model Module Level 3"
+url = "https://www.w3.org/TR/css-box-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "One to four values for top, right, bottom, and left"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Two values for top and bottom, and right and left"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Three values for top, right and left, and bottom"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Four values for top, right, bottom, and left"
+support = "supported"
+type = "case"
