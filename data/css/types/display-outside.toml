@@ -1,7 +1,6 @@
 name = "display-outside"
-kind = "type"
 description = "The outer display type, such as `block` or `inline`."
-syntax = "<display-outside>"
+support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -10,16 +9,9 @@ name = "CSS Display Module Level 3"
 url = "https://www.w3.org/TR/css-display-3/"
 
 [[values]]
-syntax = "display-outside"
-support = "supported"
-type = "type-itself"
-
-[[values]]
 syntax = "inline"
 support = "supported"
-type = "display-outside"
 
 [[values]]
 syntax = "block"
 support = "supported"
-type = "display-outside"

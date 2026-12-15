@@ -1,13 +1,7 @@
 name = "case"
-kind = "type"
 description = "A special form or case of a value."
-syntax = "case"
+support = "supported"
 
 [[specifications]]
 name = "CSS Color Module Level 4"
 url = "https://www.w3.org/TR/css-color-4/"
-
-[[values]]
-syntax = "case"
-support = "supported"
-type = "type-itself"

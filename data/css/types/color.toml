@@ -1,18 +1,11 @@
 name = "color"
-kind = "type"
 description = "A color value, such as `red` or `#ff0066`."
-syntax = "<color>"
+support = "supported"
 
 [[specifications]]
 name = "CSS Color Module Level 4"
 url = "https://www.w3.org/TR/css-color-4/"
 
 [[values]]
-syntax = "color"
-support = "supported"
-type = "type-itself"
-
-[[values]]
 syntax = "rgb()"
 support = "supported"
-type = "color"

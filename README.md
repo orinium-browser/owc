@@ -234,30 +234,23 @@ repository name; the workflow passes `OWC_BASE=/<repository>` for you.
 ## Data format
 
 Each file in `data/css/properties/` defines exactly one CSS property. The file
-name must match the `name` field.
+name must match the `name` field. Every record has a required `support` field
+for its own Orinium status.
 
 ```toml
 name = "display"
 description = "Specifies the display behavior of an element."
 
 categories = ["layout"]
-
-[[values]]
-syntax = "block"
+types = ["display-outside", "display-inside"]
 support = "supported"
-type = "display-outside"
-
-[[values]]
-syntax = "block flow"
-support = "supported"
-type = "display-inside"
 
 [[specifications]]
 name = "CSS Display Module Level 3"
 url = "https://www.w3.org/TR/css-display-3/"
 ```
 
-`values` is required and lists the values that the property accepts, in the form
+`values` is optional and lists the values that the property accepts, in the form
 written after the property name. Each value has its own `support` status. When
 the status is `partial`, the value can also have a `reason`:
 
@@ -266,89 +259,55 @@ the status is `partial`, the value can also have a `reason`:
 syntax = "grid"
 support = "partial"
 reason = "Grid layout is not implemented yet."
-
 type = "display-legacy"
 ```
 
 `reason` is optional. The tool reports an error when a value uses `reason` with
 any status other than `partial`, when a value repeats, or when a value is empty.
 
-Every value must name the value type it belongs to with `type`. The name must
-match a file in `data/css/types/`. The site groups those values under a row for
-the type, so the table shows which values belong together.
+Every property value names the value type it belongs to with `type`. The name
+must match a type file or an inline type. The site groups those values under a
+row for the type, so the table shows which values belong together. A value
+with no `support` status is listed as unknown until someone checks it.
 
-`support` is optional and defaults to `unknown`, so a value with no status is
-listed as unknown until someone checks it. `type` is always required.
+The `support` of the property is separate from the status of its values. One
+partial value does not make the whole property partial.
 
-`display` uses these types: `<display-outside>`, `<display-inside>`,
-`<display-box>`, `<display-listitem>`, `<display-legacy>` and
-`<css-wide-keyword>`. A value with two keywords (for example `block flow`) is
-grouped under the type of its last keyword.
-
-Every property also has one value with `type = "property-itself"`. Its `syntax`
-must match the property name, and its `support` is the status of the property:
-
-```toml
-[[values]]
-syntax = "display"
-support = "supported"
-type = "property-itself"
-```
-
-The site does not show this value as a row. The status of the other values does
-not change the property status, so one partial value keeps the property
-supported when this value says supported.
-
-The site shows the reason next to the badge in the support table.
-
-`types` is an optional list of type names; each name must match a file in
-`data/css/types/`. The tool reports an unknown or repeated name with the file
-and the field.
+`types` is an optional list of type names; each name must match a type file or
+an inline type. The tool reports an unknown or repeated name with the file and
+the field.
 
 A property value that an associated type (`types` or `inline_types`) defines
 but the property does not list in `values` is added from the type. The added
 value has that associated type as its `type`. Explicit property values take
 precedence over inferred values, and a value that more than one associated
-type defines is added only once. Type marker values (`type-itself`) are not
-inferred.
+type defines is added only once.
 
 A property file has no `[orinium]` table. The loader rejects the table, also
-when no schema is configured. The loader copies the `support` of the
-`property-itself` value into the property status. When that value has no
-`support`, the property status is `unknown`.
+when no schema is configured. The `support` field becomes the property status
+in the generated JSON.
 
-A type file also uses `[[values]]`. One value has `type = "type-itself"`. The
-loader reads the support of that value and writes it into the type status. A
-`[orinium]` table is not allowed.
-
-A type record in `data/css/types/color.toml`:
+A type record in `data/css/types/color.toml` omits `kind` and `syntax`; the
+loader fills `kind = "type"` and `syntax = "<color>"`. Inside a type, a value
+without `type` belongs to that type:
 
 ```toml
 name = "color"
-kind = "type"
 description = "A color value, such as `red` or `#ff0066`."
-syntax = "<color>"
+support = "supported"
 
 [[specifications]]
 name = "CSS Color Module Level 4"
 url = "https://www.w3.org/TR/css-color-4/"
 
 [[values]]
-syntax = "color"
-support = "supported"
-type = "type-itself"
-```
-
-A type record can also link one of its values to a function. For example, the
-`color` type lists `rgb()` as a supported value, and that value links to the
-`rgb` function page:
-
-```toml
-[[values]]
 syntax = "rgb()"
 support = "supported"
-type = "color"
 ```
+
+A type record can also link one of its values to another type with `type`.
+For example, the `number` type lists a `case` value. A `[orinium]` table is not
+allowed in type files either.
 
 A property can also define a value type inline in its `inline_types` array.
 Use this for a type that has no dedicated file in `data/css/types/`. Inline
@@ -357,35 +316,40 @@ and by value `type` fields. They do not get a type page and are not listed on
 the type list page. A dedicated type file takes precedence over an inline type
 with the same name.
 
+```toml
+[[inline_types]]
+name = "box-size"
+description = "A CSS box sizing keyword."
+support = "supported"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "not-yet"
+```
+
 A function file in `data/css/functions/` defines exactly one CSS function. The
-file name must match the `name` field:
+file name must match the `name` field. `kind` defaults to `function` and
+`syntax` defaults to `name()`:
 
 ```toml
 name = "rgb"
-kind = "function"
 description = "Defines a color in the sRGB color space."
-syntax = "rgb()"
+support = "supported"
 
 [[specifications]]
 name = "CSS Color Module Level 4"
 url = "https://www.w3.org/TR/css-color-4/"
 
 [[values]]
-syntax = "rgb"
+syntax = "Alpha parameter"
 support = "supported"
-type = "function-itself"
-
-[[values]]
-syntax = "<number>"
-support = "supported"
-type = "number"
+type = "case"
 ```
 
-`values` lists the argument values of the function. One value must have
-`type = "function-itself"` with `syntax` equal to the function name (without
-parentheses); its `support` becomes the status of the function. Other values name
-the type of each argument with `type`. The loader checks that every non-`function-itself`
-`type` matches a file in `data/css/types/`.
+`values` lists the argument values of the function. Every value names the type
+of the argument with `type`. The loader checks that `type` matches a file in
+`data/css/types/` or an inline type. The `support` field is the status of the
+function itself.
 
 A function record also accepts `rev`, `specifications` and the same value fields
 (`syntax`, `support`, optional `reason`) as properties and types.

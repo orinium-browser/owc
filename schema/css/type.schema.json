@@ -7,10 +7,8 @@
   "additionalProperties": false,
   "required": [
     "name",
-    "kind",
     "description",
-    "syntax",
-    "values",
+    "support",
     "specifications"
   ],
   "properties": {
@@ -21,7 +19,7 @@
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
     },
     "kind": {
-      "description": "Record kind. Only `type` is supported.",
+      "description": "Record kind. Optional; defaults to `type`.",
       "type": "string",
       "const": "type"
     },
@@ -31,32 +29,31 @@
       "minLength": 1
     },
     "syntax": {
-      "description": "The type as written in CSS syntax, for example `<color>`.",
+      "description": "The type as written in CSS syntax, for example `<color>`. Optional; defaults to `<name>`.",
       "type": "string",
       "minLength": 1
     },
+    "support": {
+      "description": "Required. Support level of the type in Orinium.",
+      "type": "string",
+      "enum": [
+        "supported",
+        "partial",
+        "not-yet",
+        "unsupported",
+        "unknown"
+      ]
+    },
     "values": {
-      "description": "Values of the type. One value with type `type-itself` is required.",
+      "description": "Values of the type. A value without `type` belongs to this type. Optional when the type has no values of its own.",
       "type": "array",
       "minItems": 1,
-      "contains": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "const": "type-itself"
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
       "uniqueItems": true,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "syntax",
-          "type"
+          "syntax"
         ],
         "properties": {
           "syntax": {

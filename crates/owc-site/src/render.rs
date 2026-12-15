@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use owc_core::{
-    CssType, Function, MANIFEST_FILE_NAME, Manifest, Namespace, PROPERTY_ITSELF_TYPE, Property,
-    PropertyValue, Specification, SupportStatus, TYPE_ITSELF_TYPE,
+    CssType, Function, MANIFEST_FILE_NAME, Manifest, Namespace, Property, PropertyValue,
+    Specification, SupportStatus,
 };
 use serde::de::DeserializeOwned;
 
@@ -356,13 +356,7 @@ fn related_types(property: &Property, namespace: &Namespace, base: &str) -> Stri
 /// of its values.
 fn related_type_names(property: &Property) -> Vec<String> {
     let inline_names = property.inline_types.iter().map(|css_type| &css_type.name);
-    let value_names = property
-        .values
-        .iter()
-        .filter(|value| {
-            value.value_type != PROPERTY_ITSELF_TYPE && value.value_type != TYPE_ITSELF_TYPE
-        })
-        .map(|value| &value.value_type);
+    let value_names = property.values.iter().map(|value| &value.value_type);
 
     let mut names = Vec::new();
     for name in property.types.iter().chain(inline_names).chain(value_names) {
@@ -716,7 +710,6 @@ pub fn type_page(
     )
 }
 
-/// Support table for one type: each of its values with its own Orinium status.
 /// Support table for one record: each of its values with its own Orinium status.
 fn values_section(
     values: &[PropertyValue],
@@ -724,17 +717,12 @@ fn values_section(
     namespace: &str,
     base: &str,
 ) -> String {
-    let values: Vec<&PropertyValue> = values
-        .iter()
-        .filter(|value| value.value_type != TYPE_ITSELF_TYPE)
-        .collect();
-
     if values.is_empty() {
         return String::new();
     }
 
     let mut rows = String::new();
-    for value in &values {
+    for value in values {
         let mut cell = badge(value.support);
         if let Some(reason) = &value.reason {
             cell.push_str(&format!(
@@ -903,14 +891,10 @@ fn tag_list(values: &[String]) -> String {
     format!("          <ul class=\"tags\">{items}</ul>\n")
 }
 
-/// Whether a type has a page of its own. Special types (`property-itself`,
-/// `type-itself`) and inline-only types do not have a page. The loader drops
-/// inline definitions that a dedicated type file overrides, so a name in
-/// `inline_types` has no type file.
+/// Whether a type has a page of its own. Inline-only types do not have a
+/// page. The loader drops inline definitions that a dedicated type file
+/// overrides, so a name in `inline_types` has no type file.
 fn has_type_page(namespace: &Namespace, name: &str) -> bool {
-    if name == PROPERTY_ITSELF_TYPE || name == TYPE_ITSELF_TYPE {
-        return false;
-    }
     !namespace.properties.iter().any(|property| {
         property
             .inline_types
@@ -958,14 +942,9 @@ fn support_table(property: &Property, namespace: &Namespace) -> String {
         badge(property.orinium.support)
     );
 
-    // Groups keep the order in which they first appear. The value that stands
-    // for the property itself is not a value row.
+    // Groups keep the order in which they first appear.
     let mut groups: Vec<&str> = Vec::new();
-    for value in property
-        .values
-        .iter()
-        .filter(|value| !is_property_itself(value))
-    {
+    for value in &property.values {
         let name = value.value_type.as_str();
         if !groups.contains(&name) {
             groups.push(name);
@@ -980,7 +959,6 @@ fn support_table(property: &Property, namespace: &Namespace) -> String {
         let members: Vec<&PropertyValue> = property
             .values
             .iter()
-            .filter(|value| !is_property_itself(value))
             .filter(|value| value.value_type == *group)
             .collect();
 
@@ -1031,12 +1009,6 @@ fn support_table(property: &Property, namespace: &Namespace) -> String {
 
 "#
     )
-}
-
-/// Whether a value stands for the property itself instead of one of its
-/// accepted values.
-fn is_property_itself(value: &PropertyValue) -> bool {
-    value.value_type == PROPERTY_ITSELF_TYPE
 }
 
 fn value_row(property: &Property, value: &PropertyValue) -> String {
@@ -1187,12 +1159,6 @@ mod tests {
                             reason: None,
                             value_type: "display-legacy".to_string(),
                         },
-                        PropertyValue {
-                            syntax: "display".to_string(),
-                            support: SupportStatus::Supported,
-                            reason: None,
-                            value_type: PROPERTY_ITSELF_TYPE.to_string(),
-                        },
                     ],
                     types: vec!["length".to_string()],
                     inline_types: Vec::new(),
@@ -1209,12 +1175,7 @@ mod tests {
                         kind: Kind::Type,
                         description: "A grouped display value.".to_string(),
                         syntax: "<display-legacy>".to_string(),
-                        values: vec![PropertyValue {
-                            syntax: "display-legacy".to_string(),
-                            support: SupportStatus::Supported,
-                            reason: None,
-                            value_type: TYPE_ITSELF_TYPE.to_string(),
-                        }],
+                        values: Vec::new(),
                         specifications: Vec::new(),
                         rev: None,
                         orinium: OriniumSupport::new(SupportStatus::Supported),
@@ -1224,12 +1185,7 @@ mod tests {
                         kind: Kind::Type,
                         description: "A distance.".to_string(),
                         syntax: "<length>".to_string(),
-                        values: vec![PropertyValue {
-                            syntax: "length".to_string(),
-                            support: SupportStatus::Supported,
-                            reason: None,
-                            value_type: TYPE_ITSELF_TYPE.to_string(),
-                        }],
+                        values: Vec::new(),
                         specifications: Vec::new(),
                         rev: None,
                         orinium: OriniumSupport::new(SupportStatus::Supported),
@@ -1304,15 +1260,6 @@ mod tests {
 
         assert!(html.contains("Specifies &lt;display&gt; &amp; more."));
         assert!(!html.contains("<display>"));
-    }
-
-    #[test]
-    fn property_itself_value_is_not_a_row() {
-        let data = dataset();
-        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
-
-        assert!(!html.contains("display: display"), "{html}");
-        assert!(!html.contains(PROPERTY_ITSELF_TYPE), "{html}");
     }
 
     #[test]
@@ -1399,12 +1346,7 @@ mod tests {
             kind: Kind::Type,
             description: "A color value.".to_string(),
             syntax: "<color>".to_string(),
-            values: vec![PropertyValue {
-                syntax: "color".to_string(),
-                support: SupportStatus::Supported,
-                reason: None,
-                value_type: TYPE_ITSELF_TYPE.to_string(),
-            }],
+            values: Vec::new(),
             specifications: Vec::new(),
             rev: None,
             orinium: OriniumSupport::new(SupportStatus::Supported),
@@ -1413,20 +1355,12 @@ mod tests {
             name: "color".to_string(),
             description: "Sets the foreground color.".to_string(),
             categories: Vec::new(),
-            values: vec![
-                PropertyValue {
-                    syntax: "color".to_string(),
-                    support: SupportStatus::Supported,
-                    reason: None,
-                    value_type: PROPERTY_ITSELF_TYPE.to_string(),
-                },
-                PropertyValue {
-                    syntax: "currentColor".to_string(),
-                    support: SupportStatus::Supported,
-                    reason: None,
-                    value_type: "color".to_string(),
-                },
-            ],
+            values: vec![PropertyValue {
+                syntax: "currentColor".to_string(),
+                support: SupportStatus::Supported,
+                reason: None,
+                value_type: "color".to_string(),
+            }],
             types: vec!["color".to_string()],
             inline_types: Vec::new(),
             specifications: Vec::new(),
@@ -1494,12 +1428,6 @@ mod tests {
             syntax: "<display-legacy>".to_string(),
             values: vec![
                 PropertyValue {
-                    syntax: "display-legacy".to_string(),
-                    support: SupportStatus::Supported,
-                    reason: None,
-                    value_type: TYPE_ITSELF_TYPE.to_string(),
-                },
-                PropertyValue {
                     syntax: "inline-block".to_string(),
                     support: SupportStatus::Supported,
                     reason: None,
@@ -1524,7 +1452,6 @@ mod tests {
         assert!(html.contains("<th scope=\"row\"><code>inline-block</code></th>"));
         assert!(html.contains("<th scope=\"row\"><code>inline-table</code></th>"));
         assert!(html.contains("class=\"badge not-yet\">Not yet"));
-        // The type-itself value stands for the type itself, not a value row.
         assert!(!html.contains("<th scope=\"row\"><code>display-legacy</code></th>"));
     }
 
@@ -1547,12 +1474,7 @@ mod tests {
             kind: Kind::Type,
             description: "A flex value.".to_string(),
             syntax: "<flex>".to_string(),
-            values: vec![PropertyValue {
-                syntax: "flex".to_string(),
-                support: SupportStatus::Supported,
-                reason: None,
-                value_type: TYPE_ITSELF_TYPE.to_string(),
-            }],
+            values: Vec::new(),
             specifications: Vec::new(),
             rev: None,
             orinium: OriniumSupport::new(SupportStatus::Supported),

@@ -7,10 +7,8 @@
   "additionalProperties": false,
   "required": [
     "name",
-    "kind",
     "description",
-    "syntax",
-    "values",
+    "support",
     "specifications"
   ],
   "properties": {
@@ -21,7 +19,7 @@
       "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
     },
     "kind": {
-      "description": "Record kind. Only `function` is supported.",
+      "description": "Record kind. Optional; defaults to `function`.",
       "type": "string",
       "const": "function"
     },
@@ -31,9 +29,20 @@
       "minLength": 1
     },
     "syntax": {
-      "description": "The function as written in CSS syntax, for example `rgb()`.",
+      "description": "The function as written in CSS syntax, for example `rgb()`. Optional; defaults to `name()`.",
       "type": "string",
       "minLength": 1
+    },
+    "support": {
+      "description": "Required. Support level of the function in Orinium.",
+      "type": "string",
+      "enum": [
+        "supported",
+        "partial",
+        "not-yet",
+        "unsupported",
+        "unknown"
+      ]
     },
     "values": {
       "description": "Argument values of the function.",
@@ -43,8 +52,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "syntax",
-          "type"
+          "syntax"
         ],
         "properties": {
           "syntax": {

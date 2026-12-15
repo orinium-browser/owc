@@ -6,8 +6,7 @@ use std::path::{Path, PathBuf};
 
 use jsonschema::Validator;
 use owc_core::{
-    CssType, DatasetMetadata, FUNCTION_ITSELF_TYPE, Function, Kind, Namespace,
-    PROPERTY_ITSELF_TYPE, Property, Specification, SupportStatus, TYPE_ITSELF_TYPE,
+    CssType, DatasetMetadata, Function, Kind, Namespace, Property, Specification, SupportStatus,
 };
 use serde::de::DeserializeOwned;
 
@@ -155,17 +154,10 @@ impl Loader {
             inline_types.dedup_by(|left, right| left.name == right.name);
             types.extend(inline_types);
             types.sort_by(|left, right| left.name.cmp(&right.name));
-            let types = apply_type_status(types);
-
             infer_property_values(&mut properties, &types);
 
             let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
-            namespaces.push(Namespace::new(
-                name,
-                apply_property_status(properties),
-                types,
-                apply_function_status(functions),
-            ));
+            namespaces.push(Namespace::new(name, properties, types, functions));
         }
 
         Ok(Dataset {
@@ -360,25 +352,26 @@ impl Loader {
     }
 
     /// Read one function file. A `[orinium]` table is rejected, also when no
-    /// schema is configured: the status comes from the `function-itself` value.
+    /// schema is configured: the status is written as the `support` field.
     fn parse_function(
         &self,
         source: &str,
         path: &Path,
         validator: Option<&Validator>,
     ) -> Result<Function> {
-        let document: toml::Value = self.parse(source, path)?;
+        let mut document: toml::Value = self.parse(source, path)?;
         if document.get("orinium").is_some() {
             return Err(Error::Invalid {
                 path: path.to_path_buf(),
                 problems: vec![
-                    "orinium: function files must not set this table; set the support of the \
-                     function-itself value instead"
+                    "orinium: function files must not set this table; set the top-level \
+                     support field instead"
                         .to_string(),
                 ],
             });
         }
         self.check_schema(validator, &document, path)?;
+        self.normalize(&mut document, path, Kind::Function)?;
         self.parse_value(document, path)
     }
 
@@ -464,49 +457,59 @@ impl Loader {
     }
 
     /// Read one property file. A `[orinium]` table is rejected, also when no
-    /// schema is configured: the status comes from the `property-itself` value.
+    /// schema is configured: the status is written as the `support` field.
     fn parse_property(
         &self,
         source: &str,
         path: &Path,
         validator: Option<&Validator>,
     ) -> Result<Property> {
-        let document: toml::Value = self.parse(source, path)?;
+        let mut document: toml::Value = self.parse(source, path)?;
         if document.get("orinium").is_some() {
             return Err(Error::Invalid {
                 path: path.to_path_buf(),
                 problems: vec![
-                    "orinium: property files must not set this table; set the support of the \
-                     property-itself value instead"
+                    "orinium: property files must not set this table; set the top-level \
+                     support field instead"
                         .to_string(),
                 ],
             });
         }
         self.check_schema(validator, &document, path)?;
+        self.normalize(&mut document, path, Kind::Property)?;
         self.parse_value(document, path)
     }
 
     /// Read one type file. A `[orinium]` table is rejected, also when no
-    /// schema is configured: the status comes from the `type-itself` value.
+    /// schema is configured: the status is written as the `support` field.
     fn parse_type(
         &self,
         source: &str,
         path: &Path,
         validator: Option<&Validator>,
     ) -> Result<CssType> {
-        let document: toml::Value = self.parse(source, path)?;
+        let mut document: toml::Value = self.parse(source, path)?;
         if document.get("orinium").is_some() {
             return Err(Error::Invalid {
                 path: path.to_path_buf(),
                 problems: vec![
-                    "orinium: type files must not set this table; set the support of the \
-                     type-itself value instead"
+                    "orinium: type files must not set this table; set the top-level \
+                     support field instead"
                         .to_string(),
                 ],
             });
         }
         self.check_schema(validator, &document, path)?;
+        self.normalize(&mut document, path, Kind::Type)?;
         self.parse_value(document, path)
+    }
+
+    /// Expand the short TOML forms into the canonical record fields.
+    fn normalize(&self, document: &mut toml::Value, path: &Path, kind: Kind) -> Result<()> {
+        normalize_record(document, kind).map_err(|problem| Error::Invalid {
+            path: path.to_path_buf(),
+            problems: vec![problem],
+        })
     }
 
     fn check_schema(
@@ -565,14 +568,94 @@ impl Loader {
     }
 }
 
+/// Expand the short TOML forms into the canonical record fields.
+///
+/// * `support` becomes the record's `orinium` table.
+/// * `kind` defaults to `type` or `function`, and types get `<name>` as
+///   `syntax` when it is omitted, and functions get `name()`.
+/// * A value of a type without `type` belongs to that type.
+fn normalize_record(document: &mut toml::Value, kind: Kind) -> std::result::Result<(), String> {
+    let table = document
+        .as_table_mut()
+        .ok_or_else(|| "record must be a table".to_string())?;
+    let Some(name) = table.get("name").and_then(toml::Value::as_str) else {
+        return Ok(());
+    };
+    let name = name.to_string();
+    if name.is_empty() {
+        return Ok(());
+    }
+
+    let support = table
+        .remove("support")
+        .ok_or_else(|| "support: is required".to_string())?;
+    if !support.is_str() {
+        return Err("support: must be a string".to_string());
+    }
+
+    match kind {
+        Kind::Property => {}
+        Kind::Type => {
+            if !table.contains_key("kind") {
+                table.insert("kind".into(), toml::Value::String("type".into()));
+            }
+            if !table.contains_key("syntax") {
+                table.insert("syntax".into(), toml::Value::String(format!("<{name}>")));
+            }
+        }
+        Kind::Function => {
+            if !table.contains_key("kind") {
+                table.insert("kind".into(), toml::Value::String("function".into()));
+            }
+            if !table.contains_key("syntax") {
+                table.insert("syntax".into(), toml::Value::String(format!("{name}()")));
+            }
+        }
+    }
+
+    if kind == Kind::Type {
+        if let Some(values) = table.get_mut("values").and_then(toml::Value::as_array_mut) {
+            for value in values {
+                fill_value_type(value, &name);
+            }
+        }
+    }
+
+    if kind == Kind::Property {
+        if let Some(inline_types) = table.get_mut("inline_types") {
+            let inline_types = inline_types
+                .as_array_mut()
+                .ok_or_else(|| "inline_types: must be an array".to_string())?;
+            for item in inline_types {
+                normalize_record(item, Kind::Type)?;
+            }
+        }
+    }
+
+    let mut orinium = toml::Table::new();
+    orinium.insert("support".into(), support);
+    table.insert("orinium".into(), toml::Value::Table(orinium));
+
+    Ok(())
+}
+
+/// A value of a type without `type` belongs to that type.
+fn fill_value_type(value: &mut toml::Value, type_name: &str) {
+    let Some(entry) = value.as_table_mut() else {
+        return;
+    };
+    if !entry.contains_key("type") {
+        entry.insert("type".into(), toml::Value::String(type_name.to_string()));
+    }
+}
+
 /// Add values that a property's associated types define but the property does
 /// not list itself.
 ///
 /// Associated types are the names in `types` and the inline types of the
 /// property. Explicit property values take precedence by `syntax`. A value
 /// that more than one type provides is added once, and its `type` becomes the
-/// associated type that provided it. Type marker values (`type-itself`) are
-/// never inferred.
+/// associated type that provided it.
 fn infer_property_values(properties: &mut [Property], types: &[CssType]) {
     let by_name: HashMap<&str, &CssType> = types
         .iter()
@@ -604,9 +687,6 @@ fn infer_property_values(properties: &mut [Property], types: &[CssType]) {
                 continue;
             };
             for value in &css_type.values {
-                if value.value_type == TYPE_ITSELF_TYPE {
-                    continue;
-                }
                 if !seen.insert(value.syntax.clone()) {
                     continue;
                 }
@@ -617,60 +697,6 @@ fn infer_property_values(properties: &mut [Property], types: &[CssType]) {
         }
         property.values.extend(inferred);
     }
-}
-
-/// Set each property status from the value whose type is `property-itself`.
-///
-/// Values and type references do not add up to the property status, so one
-/// partial value does not make the whole property partial.
-fn apply_property_status(properties: Vec<Property>) -> Vec<Property> {
-    properties
-        .into_iter()
-        .map(|mut property| {
-            if let Some(value) = property
-                .values
-                .iter()
-                .find(|value| value.value_type == PROPERTY_ITSELF_TYPE)
-            {
-                property.orinium.support = value.support;
-            }
-            property
-        })
-        .collect()
-}
-
-/// Set each type status from the value whose type is `type-itself`.
-fn apply_type_status(types: Vec<CssType>) -> Vec<CssType> {
-    types
-        .into_iter()
-        .map(|mut css_type| {
-            if let Some(value) = css_type
-                .values
-                .iter()
-                .find(|value| value.value_type == TYPE_ITSELF_TYPE)
-            {
-                css_type.orinium.support = value.support;
-            }
-            css_type
-        })
-        .collect()
-}
-
-/// Set each function status from the value whose type is `function-itself`.
-fn apply_function_status(functions: Vec<Function>) -> Vec<Function> {
-    functions
-        .into_iter()
-        .map(|mut function| {
-            if let Some(value) = function
-                .values
-                .iter()
-                .find(|value| value.value_type == FUNCTION_ITSELF_TYPE)
-            {
-                function.orinium.support = value.support;
-            }
-            function
-        })
-        .collect()
 }
 
 /// Turn a JSON Pointer such as `/specifications/0/url` into `specifications[0].url`.
@@ -728,13 +754,7 @@ fn check_type_fields(css_type: &CssType, problems: &mut Vec<String>) {
     if let Some(rev) = &css_type.rev {
         check_text(problems, "rev", rev);
     }
-    check_values(
-        &css_type.name,
-        &css_type.values,
-        TYPE_ITSELF_TYPE,
-        "type name",
-        problems,
-    );
+    check_values(&css_type.values, problems);
 }
 
 fn check_property(
@@ -767,13 +787,7 @@ fn check_property(
         }
     }
 
-    check_values(
-        &property.name,
-        &property.values,
-        PROPERTY_ITSELF_TYPE,
-        "property name",
-        problems,
-    );
+    check_values(&property.values, problems);
     check_value_type_refs(&property.values, problems, type_names);
     check_references(problems, "types", "type", &property.types, type_names);
 
@@ -826,13 +840,7 @@ fn check_function(function: &Function, path: &Path, problems: &mut Vec<String>) 
     if let Some(rev) = &function.rev {
         check_text(problems, "rev", rev);
     }
-    check_values(
-        &function.name,
-        &function.values,
-        FUNCTION_ITSELF_TYPE,
-        "function name",
-        problems,
-    );
+    check_values(&function.values, problems);
 }
 
 fn check_function_value_refs(
@@ -842,9 +850,6 @@ fn check_function_value_refs(
 ) {
     for (index, value) in function.values.iter().enumerate() {
         let value_type = &value.value_type;
-        if value_type == FUNCTION_ITSELF_TYPE {
-            continue;
-        }
         if !type_names.contains(value_type.as_str()) {
             problems.push(format!(
                 "values[{index}].type: unknown type \"{value_type}\" (no type file or inline type in this namespace)"
@@ -853,18 +858,7 @@ fn check_function_value_refs(
     }
 }
 
-fn check_values(
-    record_name: &str,
-    values: &[owc_core::PropertyValue],
-    itself_type: &str,
-    name_label: &str,
-    problems: &mut Vec<String>,
-) {
-    if values.is_empty() {
-        problems.push("values: at least one value is required".to_string());
-    }
-
-    let mut itself = 0;
+fn check_values(values: &[owc_core::PropertyValue], problems: &mut Vec<String>) {
     let mut seen = BTreeSet::new();
     for (index, value) in values.iter().enumerate() {
         let field = format!("values[{index}]");
@@ -890,26 +884,7 @@ fn check_values(
             }
         }
 
-        let value_type = &value.value_type;
-        check_slug(problems, &format!("{field}.type"), value_type);
-        if value_type == itself_type {
-            itself += 1;
-            if value.syntax != record_name {
-                problems.push(format!(
-                    "{field}.syntax: a {itself_type} value must match the {name_label} \"{record_name}\""
-                ));
-            }
-        }
-    }
-
-    match itself {
-        0 => problems.push(format!(
-            "values: one value with type \"{itself_type}\" is required"
-        )),
-        1 => {}
-        _ => problems.push(format!(
-            "values: only one value may use type \"{itself_type}\""
-        )),
+        check_slug(problems, &format!("{field}.type"), &value.value_type);
     }
 }
 
@@ -1031,11 +1006,7 @@ mod tests {
         fs::write(path, text).unwrap();
     }
 
-    #[test]
-    fn type_file_takes_precedence_over_inline_type() {
-        let root = std::env::temp_dir().join(format!("owc-loader-inline-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
-
+    fn write_metadata(root: &Path) {
         write(
             &root.join("metadata/dataset.toml"),
             r#"name = "Test"
@@ -1044,71 +1015,46 @@ schema_version = "0.1.0"
 description = "Test dataset."
 "#,
         );
+    }
+
+    fn write_type(root: &Path, name: &str, support: &str, extra: &str) {
         write(
-            &root.join("css/types/type-itself.toml"),
-            r#"name = "type-itself"
-kind = "type"
-description = "The type itself."
-syntax = "<type>"
+            &root.join(format!("css/types/{name}.toml")),
+            &format!(
+                r#"name = "{name}"
+description = "Type {name}."
+support = "{support}"
 
 [[specifications]]
 name = "Spec"
 url = "https://example.com/spec"
-
-[[values]]
-syntax = "type-itself"
-support = "unknown"
-type = "type-itself"
-"#,
+{extra}
+"#
+            ),
         );
-        write(
-            &root.join("css/types/property-itself.toml"),
-            r#"name = "property-itself"
-kind = "type"
-description = "The property itself."
-syntax = "<property>"
+    }
 
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
+    fn temp_root(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("owc-loader-{name}-{}", std::process::id()));
+        fs::remove_dir_all(&root).ok();
+        write_metadata(&root);
+        root
+    }
 
-[[values]]
-syntax = "property-itself"
-support = "unknown"
-type = "type-itself"
-"#,
-        );
-        write(
-            &root.join("css/types/foo.toml"),
-            r#"name = "foo"
-kind = "type"
-description = "Foo from a type file."
-syntax = "<foo-file>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
-[[values]]
-syntax = "foo"
-support = "supported"
-type = "type-itself"
-"#,
-        );
+    #[test]
+    fn type_file_takes_precedence_over_inline_type() {
+        let root = temp_root("inline");
+        write_type(&root, "foo", "supported", "");
         write(
             &root.join("css/properties/a.toml"),
             r#"name = "a"
 description = "A property."
 categories = ["layout"]
+support = "supported"
 
 [[specifications]]
 name = "Spec"
 url = "https://example.com/spec"
-
-[[values]]
-syntax = "a"
-support = "supported"
-type = "property-itself"
 
 [[values]]
 syntax = "foo"
@@ -1122,25 +1068,14 @@ type = "bar"
 
 [[inline_types]]
 name = "foo"
-kind = "type"
 description = "Foo defined inline."
-syntax = "<foo-inline>"
-
-[[inline_types.values]]
-syntax = "foo"
 support = "supported"
-type = "type-itself"
 
 [[inline_types]]
 name = "bar"
-kind = "type"
 description = "Bar defined inline."
-syntax = "<bar>"
-
-[[inline_types.values]]
-syntax = "bar"
 support = "partial"
-type = "type-itself"
+values = []
 "#,
         );
 
@@ -1161,7 +1096,7 @@ type = "type-itself"
             .iter()
             .find(|css_type| css_type.name == "foo")
             .unwrap();
-        assert_eq!(foo.syntax, "<foo-file>");
+        assert_eq!(foo.syntax, "<foo>");
         let bar = namespace
             .types
             .iter()
@@ -1171,82 +1106,27 @@ type = "type-itself"
 
         fs::remove_dir_all(&root).ok();
     }
+
     #[test]
     fn infers_missing_property_values_from_associated_types() {
-        let root = std::env::temp_dir().join(format!("owc-loader-inferred-{}", std::process::id()));
-        fs::remove_dir_all(&root).ok();
-
-        write(
-            &root.join("metadata/dataset.toml"),
-            r#"name = "Test"
-version = "0.1.0"
-schema_version = "0.1.0"
-description = "Test dataset."
-"#,
-        );
-        for marker in [
-            r#"name = "type-itself"
-kind = "type"
-description = "The type itself."
-syntax = "<type>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
-[[values]]
-syntax = "type-itself"
-support = "unknown"
-type = "type-itself"
-"#,
-            r#"name = "property-itself"
-kind = "type"
-description = "The property itself."
-syntax = "<property>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
-[[values]]
-syntax = "property-itself"
-support = "unknown"
-type = "type-itself"
-"#,
-        ] {
-            let name = if marker.contains("property-itself") {
-                "property-itself"
-            } else {
-                "type-itself"
-            };
-            write(&root.join(format!("css/types/{name}.toml")), marker);
-        }
-        write(
-            &root.join("css/types/foo.toml"),
-            r#"name = "foo"
-kind = "type"
-description = "Foo type."
-syntax = "<foo>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
+        let root = temp_root("inferred");
+        write_type(
+            &root,
+            "foo",
+            "supported",
+            r#"
 [[values]]
 syntax = "foo"
 support = "supported"
-type = "type-itself"
 
 [[values]]
 syntax = "shared"
 support = "supported"
-type = "foo"
 
 [[values]]
 syntax = "from-foo"
 support = "partial"
 reason = "Partly supported."
-type = "foo"
 
 [[values]]
 syntax = "from-other-type"
@@ -1254,65 +1134,36 @@ support = "supported"
 type = "bar"
 "#,
         );
-        write(
-            &root.join("css/types/bar.toml"),
-            r#"name = "bar"
-kind = "type"
-description = "Bar type."
-syntax = "<bar>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
+        write_type(
+            &root,
+            "bar",
+            "supported",
+            r#"
 [[values]]
 syntax = "bar"
 support = "supported"
-type = "type-itself"
 
 [[values]]
 syntax = "shared"
 support = "not-yet"
-type = "bar"
 
 [[values]]
 syntax = "from-bar"
 support = "supported"
-type = "bar"
 "#,
         );
-        write(
-            &root.join("css/types/empty.toml"),
-            r#"name = "empty"
-kind = "type"
-description = "A type with no value of its own."
-syntax = "<empty>"
-
-[[specifications]]
-name = "Spec"
-url = "https://example.com/spec"
-
-[[values]]
-syntax = "empty"
-support = "supported"
-type = "type-itself"
-"#,
-        );
+        write_type(&root, "empty", "supported", "");
         write(
             &root.join("css/properties/a.toml"),
             r#"name = "a"
 description = "A property with associated types."
 categories = ["layout"]
 types = ["foo", "bar", "empty"]
+support = "supported"
 
 [[specifications]]
 name = "Spec"
 url = "https://example.com/spec"
-
-[[values]]
-syntax = "a"
-support = "supported"
-type = "property-itself"
 
 [[values]]
 syntax = "shared"
@@ -1330,32 +1181,20 @@ type = "foo"
             r#"name = "b"
 description = "A property with an inline type."
 categories = ["layout"]
-types = []
+support = "supported"
 
 [[specifications]]
 name = "Spec"
 url = "https://example.com/spec"
 
-[[values]]
-syntax = "b"
-support = "supported"
-type = "property-itself"
-
 [[inline_types]]
 name = "inline"
-kind = "type"
 description = "Inline type."
-syntax = "<inline>"
-
-[[inline_types.values]]
-syntax = "inline"
 support = "supported"
-type = "type-itself"
 
 [[inline_types.values]]
 syntax = "inline-value"
 support = "supported"
-type = "inline"
 "#,
         );
 
@@ -1381,11 +1220,12 @@ type = "inline"
         assert_eq!(
             values,
             vec![
-                ("a", SupportStatus::Supported, "property-itself"),
                 ("shared", SupportStatus::Unsupported, "foo"),
                 ("only-explicit", SupportStatus::Supported, "foo"),
+                ("foo", SupportStatus::Supported, "foo"),
                 ("from-foo", SupportStatus::Partial, "foo"),
                 ("from-other-type", SupportStatus::Supported, "foo"),
+                ("bar", SupportStatus::Supported, "bar"),
                 ("from-bar", SupportStatus::Supported, "bar"),
             ]
         );
@@ -1407,7 +1247,86 @@ type = "inline"
                 .iter()
                 .map(|value| value.syntax.as_str())
                 .collect::<Vec<_>>(),
-            vec!["b", "inline-value"]
+            vec!["inline-value"]
+        );
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn loads_short_forms_for_support_and_type_values() {
+        let root = temp_root("short");
+        write(
+            &root.join("css/properties/p.toml"),
+            r#"name = "p"
+description = "A property."
+categories = ["layout"]
+support = "supported"
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+
+[[inline_types]]
+name = "inline"
+description = "Inline type."
+support = "partial"
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "off"
+support = "unsupported"
+"#,
+        );
+
+        let dataset = Loader::new(&root).load().expect("dataset must load");
+        let namespace = dataset.namespace("css").unwrap();
+        let property = &namespace.properties[0];
+
+        assert_eq!(property.orinium.support, SupportStatus::Supported);
+        assert_eq!(property.values.len(), 2);
+
+        let inline = namespace
+            .types
+            .iter()
+            .find(|css_type| css_type.name == "inline")
+            .expect("inline type must exist");
+        assert_eq!(inline.kind, Kind::Type);
+        assert_eq!(inline.syntax, "<inline>");
+        assert_eq!(inline.orinium.support, SupportStatus::Partial);
+        assert!(
+            inline
+                .values
+                .iter()
+                .any(|value| value.syntax == "auto" && value.value_type == "inline")
+        );
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn rejects_records_without_support() {
+        let root = temp_root("missing-support");
+        write_type(&root, "foo", "supported", "");
+        write(
+            &root.join("css/properties/p.toml"),
+            r#"name = "p"
+description = "A property."
+categories = ["layout"]
+
+[[specifications]]
+name = "Spec"
+url = "https://example.com/spec"
+"#,
+        );
+
+        let error = Loader::new(&root).load().expect_err("support is required");
+        assert!(
+            error.to_string().contains("support: is required"),
+            "{error}"
         );
 
         fs::remove_dir_all(&root).ok();

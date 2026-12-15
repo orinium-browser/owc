@@ -2,22 +2,13 @@ name = "height"
 description = "Sets an element's height."
 categories = ["box-model"]
 types = ["length", "percentage"]
+support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
 [[specifications]]
 name = "CSS Box Sizing Module Level 3"
 url = "https://www.w3.org/TR/css-sizing-3/"
-
-[[values]]
-syntax = "height"
-support = "supported"
-type = "property-itself"
-
-[[values]]
-syntax = "auto"
-support = "supported"
-type = "height"
 
 [[values]]
 syntax = "<length>"
@@ -29,89 +20,32 @@ syntax = "<percentage>"
 support = "supported"
 type = "percentage"
 
-[[values]]
-syntax = "min-content"
-support = "not-yet"
-type = "box-size"
-
-[[values]]
-syntax = "max-content"
-support = "not-yet"
-type = "box-size"
-
-[[values]]
-syntax = "fit-content"
-support = "not-yet"
-type = "box-size"
-
-[[values]]
-syntax = "stretch"
-support = "not-yet"
-type = "box-size"
-
 [[inline_types]]
 name = "height"
-kind = "type"
 description = "A height value, such as `auto`, `100px`, or `50%`."
-syntax = "<height>"
-
-[[inline_types.values]]
-syntax = "height"
 support = "supported"
-type = "type-itself"
 
 [[inline_types.values]]
 syntax = "auto"
 support = "supported"
-type = "height"
-
-[[inline_types.values]]
-syntax = "min-content"
-support = "not-yet"
-type = "box-size"
-
-[[inline_types.values]]
-syntax = "max-content"
-support = "not-yet"
-type = "box-size"
-
-[[inline_types.values]]
-syntax = "fit-content"
-support = "not-yet"
-type = "box-size"
-
-[[inline_types.values]]
-syntax = "stretch"
-support = "not-yet"
-type = "box-size"
 
 [[inline_types]]
 name = "box-size"
-kind = "type"
 description = "A CSS box sizing keyword, such as `min-content`, `max-content`, `fit-content`, or `stretch`."
-syntax = "<box-size>"
-
-[[inline_types.values]]
-syntax = "box-size"
 support = "supported"
-type = "type-itself"
 
 [[inline_types.values]]
 syntax = "min-content"
 support = "not-yet"
-type = "box-size"
 
 [[inline_types.values]]
 syntax = "max-content"
 support = "not-yet"
-type = "box-size"
 
 [[inline_types.values]]
 syntax = "fit-content"
 support = "not-yet"
-type = "box-size"
 
 [[inline_types.values]]
 syntax = "stretch"
 support = "not-yet"
-type = "box-size"

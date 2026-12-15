@@ -11,22 +11,6 @@ use serde::{Deserialize, Serialize};
 /// schema versions.
 pub const FORMAT_VERSION: u32 = 1;
 
-/// Type name that marks the value which stands for the property itself.
-///
-/// The status of that value is the status of the property. The value is not
-/// listed in the support table, and the type has no page of its own.
-pub const PROPERTY_ITSELF_TYPE: &str = "property-itself";
-
-/// Type name that marks the value which stands for the type itself.
-///
-/// The status of that value is the status of the type.
-pub const TYPE_ITSELF_TYPE: &str = "type-itself";
-
-/// Type name that marks the value which stands for the function itself.
-///
-/// The status of that value is the status of the function.
-pub const FUNCTION_ITSELF_TYPE: &str = "function-itself";
-
 /// File name of the generated manifest, at the root of the output.
 pub const MANIFEST_FILE_NAME: &str = "manifest.json";
 
@@ -176,7 +160,7 @@ pub struct PropertyValue {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// Name of the value type that this value belongs to, for example
-    /// `display-legacy`. The name must match a file in `data/css/types/`.
+    /// `display-legacy`. The name must match a type file or an inline type.
     #[serde(rename = "type")]
     pub value_type: String,
 }
@@ -214,9 +198,8 @@ pub struct Property {
     pub rev: Option<String>,
     /// Orinium implementation status.
     ///
-    /// Property files do not write this field: the schema rejects it, and the
-    /// loader overwrites it. It is the combined status of the values and type
-    /// references, or `unknown` when the property has neither.
+    /// In TOML files this is written as the top-level `support` field and the
+    /// loader turns it into this table for the generated JSON.
     #[serde(default)]
     pub orinium: OriniumSupport,
 }
@@ -244,8 +227,8 @@ pub struct CssType {
     pub rev: Option<String>,
     /// Orinium implementation status.
     ///
-    /// Type files do not write this field: the schema rejects it, and the
-    /// loader overwrites it. It is the status of the `type-itself` value.
+    /// In TOML files this is written as the top-level `support` field and the
+    /// loader turns it into this table for the generated JSON.
     #[serde(default)]
     pub orinium: OriniumSupport,
 }
@@ -273,8 +256,8 @@ pub struct Function {
     pub rev: Option<String>,
     /// Orinium implementation status.
     ///
-    /// Function files do not write this field: the schema rejects it, and the
-    /// loader overwrites it. It is the status of the `function-itself` value.
+    /// In TOML files this is written as the top-level `support` field and the
+    /// loader turns it into this table for the generated JSON.
     #[serde(default)]
     pub orinium: OriniumSupport,
 }

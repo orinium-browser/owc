@@ -2,6 +2,7 @@ name = "position"
 description = "Sets how an element is positioned in a document."
 categories = ["layout"]
 types = []
+support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -9,68 +10,27 @@ rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 name = "CSS Positioned Layout Module Level 3"
 url = "https://www.w3.org/TR/css-position-3/"
 
-[[values]]
-syntax = "position"
-support = "supported"
-type = "property-itself"
-
-[[values]]
-syntax = "static"
-support = "supported"
-type = "position"
-
-[[values]]
-syntax = "relative"
-support = "supported"
-type = "position"
-
-[[values]]
-syntax = "absolute"
-support = "supported"
-type = "position"
-
-[[values]]
-syntax = "fixed"
-support = "supported"
-type = "position"
-
-[[values]]
-syntax = "sticky"
-support = "supported"
-type = "position"
-
 [[inline_types]]
 name = "position"
-kind = "type"
 description = "A positioning keyword, such as `static`, `relative`, `absolute`, `fixed`, or `sticky`."
-syntax = "<position>"
-
-[[inline_types.values]]
-syntax = "position"
 support = "supported"
-type = "type-itself"
 
 [[inline_types.values]]
 syntax = "static"
 support = "supported"
-type = "position"
 
 [[inline_types.values]]
 syntax = "relative"
 support = "supported"
-type = "position"
 
 [[inline_types.values]]
 syntax = "absolute"
 support = "supported"
-type = "position"
 
 [[inline_types.values]]
 syntax = "fixed"
 support = "supported"
-type = "position"
 
 [[inline_types.values]]
 syntax = "sticky"
 support = "supported"
-type = "position"

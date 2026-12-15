@@ -1,16 +1,10 @@
 name = "number"
-kind = "type"
 description = "A numeric value, such as `42` or `3.14`."
-syntax = "<number>"
+support = "supported"
 
 [[specifications]]
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
-
-[[values]]
-syntax = "number"
-support = "supported"
-type = "type-itself"
 
 [[values]]
 syntax = "Scientific notation"
