@@ -72,20 +72,26 @@ impl SupportStatus {
     /// Combine the statuses of the parts of a record.
     ///
     /// `None` means the record has no parts, so its own status stays in use.
+    /// `Unknown` values are ignored unless every value is unknown.
     pub fn combine(statuses: &[SupportStatus]) -> Option<SupportStatus> {
         if statuses.is_empty() {
             return None;
         }
-        if statuses.contains(&SupportStatus::Unknown) {
+        let known: Vec<SupportStatus> = statuses
+            .iter()
+            .copied()
+            .filter(|status| *status != SupportStatus::Unknown)
+            .collect();
+        if known.is_empty() {
             return Some(SupportStatus::Unknown);
         }
-        if statuses
+        if known
             .iter()
             .all(|status| *status == SupportStatus::Supported)
         {
             return Some(SupportStatus::Supported);
         }
-        if statuses
+        if known
             .iter()
             .any(|status| matches!(status, SupportStatus::Supported | SupportStatus::Partial))
         {
@@ -404,6 +410,14 @@ mod tests {
         );
         assert_eq!(
             SupportStatus::combine(&[SupportStatus::Unknown, SupportStatus::Supported]),
+            Some(SupportStatus::Supported)
+        );
+        assert_eq!(
+            SupportStatus::combine(&[SupportStatus::Unknown, SupportStatus::NotYet]),
+            Some(SupportStatus::NotYet)
+        );
+        assert_eq!(
+            SupportStatus::combine(&[SupportStatus::Unknown, SupportStatus::Unknown]),
             Some(SupportStatus::Unknown)
         );
     }
