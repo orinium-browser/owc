@@ -20,9 +20,7 @@ html {
 }
 
 body {
-  margin: 0 auto;
-  max-width: 46rem;
-  padding: 1.5rem 1.25rem 3rem;
+  margin: 0;
   color: var(--text);
   background: #fff;
   font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -36,6 +34,11 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.95em;
@@ -46,8 +49,9 @@ code {
   align-items: baseline;
   gap: 0.75rem;
   flex-wrap: wrap;
-  padding-bottom: 1rem;
-  margin-bottom: 2rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 1rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -71,6 +75,196 @@ code {
 
 .site-nav a:hover {
   text-decoration: underline;
+}
+
+.site-layout {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+  align-items: start;
+}
+
+.site-sidebar {
+  grid-column: 1;
+}
+
+.site-main {
+  grid-column: 2;
+  min-width: 0;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.site-related {
+  grid-column: 3;
+}
+
+.site-sidebar,
+.site-related {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  font-size: 0.9rem;
+}
+
+.sidebar-details > summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media (min-width: 52.0625rem) {
+  .sidebar-details[open] > summary {
+    display: none;
+  }
+}
+
+.sidebar-title {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sidebar-section + .sidebar-section {
+  margin-top: 1.25rem;
+}
+
+.sidebar-section h2,
+.site-related h2 {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sidebar-list,
+.related-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar-list li + li,
+.related-list li + li {
+  margin-top: 0.1rem;
+}
+
+.sidebar-list a,
+.sidebar-text,
+.related-list a,
+.related-text {
+  display: block;
+  padding: 0.25rem 0.4rem;
+  border-left: 2px solid transparent;
+  border-radius: 0 0.2rem 0.2rem 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.related-list a {
+  color: var(--accent);
+}
+
+.sidebar-list a:hover,
+.related-list a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.sidebar-list a.current {
+  border-left-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 52rem) {
+  .site-layout {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+    gap: 1rem;
+    padding-top: 1rem;
+  }
+
+  .site-main {
+    grid-column: 1;
+    max-width: none;
+  }
+
+  .site-sidebar {
+    grid-column: 1 / -1;
+  }
+
+  .site-related {
+    grid-column: 2;
+  }
+
+  .site-sidebar,
+  .site-related {
+    position: static;
+    max-height: none;
+  }
+
+  .sidebar-details[open] > summary {
+    margin-bottom: 0.75rem;
+  }
+
+  .sidebar-list a,
+  .related-list a,
+  .related-text {
+    padding: 0.4rem 0.4rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .site-header {
+    padding: 1rem 0.9rem 0.75rem;
+  }
+
+  .site-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.75rem 0.9rem 2rem;
+  }
+
+  .site-sidebar,
+  .site-main,
+  .site-related {
+    grid-column: 1;
+  }
+
+  .site-related {
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .support-table {
+    font-size: 0.85rem;
+  }
+
+  .support-table th,
+  .support-table td {
+    padding: 0.35rem 0.45rem;
+  }
+
+  .support-table tr.grouped th[scope='row'] {
+    padding-left: 1rem;
+  }
 }
 
 h1 {
@@ -174,14 +368,15 @@ h2 {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  gap: 0.75rem;
 }
 
 .property-list li {
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.property-list li:last-child {
+  border-bottom: 0;
 }
 
 .property-name {

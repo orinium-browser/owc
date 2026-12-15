@@ -85,6 +85,8 @@ fn copies_json_and_writes_pages_for_every_namespace() {
 
     let css_page = fs::read_to_string(out.join("css/index.html")).unwrap();
     assert!(css_page.contains(r#"href="/owc/js/""#), "{css_page}");
+    assert!(css_page.contains("site-sidebar"), "{css_page}");
+    assert!(css_page.contains(r#"href="/owc/css/""#), "{css_page}");
 
     fs::remove_dir_all(&root).ok();
 }

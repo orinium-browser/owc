@@ -130,6 +130,201 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The current page, used to mark the active sidebar link.
+enum CurrentPage<'a> {
+    Home,
+    PropertiesIndex,
+    Property(&'a str),
+    TypesIndex,
+    Type(&'a str),
+    FunctionsIndex,
+    Function(&'a str),
+}
+
+fn sidebar(
+    namespace: Option<&Namespace>,
+    names: &[String],
+    current: &CurrentPage,
+    base: &str,
+) -> String {
+    let mut html = String::new();
+
+    let Some(namespace) = namespace else {
+        html.push_str("        <p class=\"sidebar-title\">OWC</p>\n");
+        html.push_str(&sidebar_section(
+            "Overview",
+            &sidebar_item(
+                &link(base, ""),
+                "Home",
+                matches!(current, CurrentPage::Home),
+            ),
+        ));
+        let namespaces: String = names
+            .iter()
+            .map(|name| {
+                sidebar_item(
+                    &link(base, &format!("{name}/")),
+                    &escape(&name.to_uppercase()),
+                    false,
+                )
+            })
+            .collect();
+        html.push_str(&sidebar_section("Namespaces", &namespaces));
+        return html;
+    };
+
+    let label = escape(&namespace.name.to_uppercase());
+    html.push_str(&format!("        <p class=\"sidebar-title\">{label}</p>\n"));
+
+    let overview = [
+        sidebar_item(
+            &link(base, &format!("{}/", namespace.name)),
+            "Properties",
+            matches!(current, CurrentPage::PropertiesIndex),
+        ),
+        sidebar_item(
+            &link(base, &format!("{}/types/", namespace.name)),
+            "Types",
+            matches!(current, CurrentPage::TypesIndex),
+        ),
+        sidebar_item(
+            &link(base, &format!("{}/functions/", namespace.name)),
+            "Functions",
+            matches!(current, CurrentPage::FunctionsIndex),
+        ),
+    ]
+    .concat();
+    html.push_str(&sidebar_section("Overview", &overview));
+
+    // Only the list that contains the current page is shown. This keeps the
+    // sidebar short and still marks the current page.
+    match current {
+        CurrentPage::Property(property_name) => {
+            let items: String = namespace
+                .properties
+                .iter()
+                .map(|property| {
+                    sidebar_item(
+                        &link(
+                            base,
+                            &format!("{}/properties/{}/", namespace.name, property.name),
+                        ),
+                        &format!("<code>{}</code>", escape(&property.name)),
+                        property.name == *property_name,
+                    )
+                })
+                .collect();
+            html.push_str(&sidebar_section("Properties", &items));
+        }
+        CurrentPage::Type(type_name) => {
+            let items: String = namespace
+                .types
+                .iter()
+                .filter(|css_type| has_type_page(namespace, &css_type.name))
+                .map(|css_type| {
+                    sidebar_item(
+                        &link(
+                            base,
+                            &format!("{}/types/{}/", namespace.name, css_type.name),
+                        ),
+                        &format!("<code>{}</code>", escape(&css_type.name)),
+                        css_type.name == *type_name,
+                    )
+                })
+                .collect();
+            html.push_str(&sidebar_section("Types", &items));
+        }
+        CurrentPage::Function(function_name) => {
+            let items: String = namespace
+                .functions
+                .iter()
+                .map(|function| {
+                    sidebar_item(
+                        &link(
+                            base,
+                            &format!("{}/functions/{}/", namespace.name, function.name),
+                        ),
+                        &format!("<code>{}</code>", escape(&function.name)),
+                        function.name == *function_name,
+                    )
+                })
+                .collect();
+            html.push_str(&sidebar_section("Functions", &items));
+        }
+        _ => {}
+    }
+
+    html
+}
+
+fn sidebar_section(heading: &str, items: &str) -> String {
+    if items.is_empty() {
+        return String::new();
+    }
+    format!(
+        "        <section class=\"sidebar-section\">\n          <h2>{heading}</h2>\n          <ul class=\"sidebar-list\">\n{items}          </ul>\n        </section>\n"
+    )
+}
+
+fn sidebar_item(href: &str, label_html: &str, current: bool) -> String {
+    if current {
+        format!(
+            "            <li><a class=\"current\" aria-current=\"page\" href=\"{href}\">{label_html}</a></li>\n"
+        )
+    } else {
+        format!("            <li><a href=\"{href}\">{label_html}</a></li>\n")
+    }
+}
+
+/// The right panel for a property page: the types related to the property.
+/// Returns an empty string when the property has no related type.
+fn related_types(property: &Property, namespace: &Namespace, base: &str) -> String {
+    let related = related_type_names(property);
+    if related.is_empty() {
+        return String::new();
+    }
+
+    let items: String = related
+        .iter()
+        .map(|name| {
+            let label = format!("<code>{}</code>", escape(name));
+            if has_type_page(namespace, name) {
+                format!(
+                    "          <li><a href=\"{}\">{label}</a></li>\n",
+                    link(base, &format!("{}/types/{}/", namespace.name, name))
+                )
+            } else {
+                format!("          <li><span class=\"related-text\">{label}</span></li>\n")
+            }
+        })
+        .collect();
+
+    format!(
+        "        <h2>Related types</h2>\n        <ul class=\"related-list\">\n{items}        </ul>\n"
+    )
+}
+
+/// Types related to a property: its `types`, its inline types, and the types
+/// of its values.
+fn related_type_names(property: &Property) -> Vec<String> {
+    let inline_names = property.inline_types.iter().map(|css_type| &css_type.name);
+    let value_names = property
+        .values
+        .iter()
+        .filter(|value| {
+            value.value_type != PROPERTY_ITSELF_TYPE && value.value_type != TYPE_ITSELF_TYPE
+        })
+        .map(|value| &value.value_type);
+
+    let mut names = Vec::new();
+    for name in property.types.iter().chain(inline_names).chain(value_names) {
+        if !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    names
+}
+
 /// The top page. It lists the namespaces in the dataset.
 pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
     let mut items = String::new();
@@ -163,9 +358,12 @@ pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
         version = escape(&data.manifest.dataset_version),
     );
 
+    let sidebar = sidebar(None, names, &CurrentPage::Home, base);
     page(
         base,
         names,
+        &sidebar,
+        "",
         "OWC — Orinium Web Compatibility",
         "Compatibility data for the Orinium browser engine.",
         &body,
@@ -189,7 +387,20 @@ pub fn index_page(
 
     let mut items = String::new();
     for property in &namespace.properties {
-        items.push_str(&property_card(property, &namespace.name, base));
+        let href = link(
+            base,
+            &format!("{}/properties/{}/", namespace.name, property.name),
+        );
+        let label_html = format!("<code>{}</code>", escape(&property.name));
+        let attr = format!(" data-property=\"{}\"", escape(&property.name));
+        items.push_str(&index_item(
+            &href,
+            &attr,
+            &label_html,
+            property.orinium.support,
+            &property.description,
+            "",
+        ));
     }
 
     let body = format!(
@@ -217,9 +428,12 @@ pub fn index_page(
         script = link(base, "app.js"),
     );
 
+    let sidebar = sidebar(Some(namespace), names, &CurrentPage::PropertiesIndex, base);
     page(
         base,
         names,
+        &sidebar,
+        "",
         &format!("OWC — {label} properties"),
         &format!("{label} properties in the Orinium Web Compatibility dataset."),
         &body,
@@ -278,9 +492,18 @@ pub fn property_page(
         specifications = specification_links(&property.specifications),
     );
 
+    let sidebar = sidebar(
+        Some(namespace),
+        names,
+        &CurrentPage::Property(&property.name),
+        base,
+    );
+    let related = related_types(property, namespace, base);
     page(
         base,
         names,
+        &sidebar,
+        &related,
         &format!("{} — OWC", property.name),
         &property.description,
         &body,
@@ -297,21 +520,17 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
             continue;
         }
         let users = type_users(namespace, &css_type.name);
-        items.push_str(&format!(
-            r#"        <li>
-          <p class="property-name"><a href="{href}"><code>{syntax}</code></a> {badge}</p>
-          <p class="property-description">{description}</p>
-          <p class="usage">{usage}</p>
-        </li>
-"#,
-            href = link(
-                base,
-                &format!("{}/types/{}/", namespace.name, css_type.name)
-            ),
-            syntax = escape(&css_type.syntax),
-            description = escape(&css_type.description),
-            badge = badge(css_type.orinium.support),
-            usage = usage_line(&users, &namespace.name, base),
+        let href = link(
+            base,
+            &format!("{}/types/{}/", namespace.name, css_type.name),
+        );
+        items.push_str(&index_item(
+            &href,
+            "",
+            &format!("<code>{}</code>", escape(&css_type.syntax)),
+            css_type.orinium.support,
+            &css_type.description,
+            &usage_line(&users, &namespace.name, base),
         ));
         count += 1;
     }
@@ -325,9 +544,12 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
 "#,
     );
 
+    let sidebar = sidebar(Some(namespace), names, &CurrentPage::TypesIndex, base);
     page(
         base,
         names,
+        &sidebar,
+        "",
         &format!("OWC — {label} types"),
         &format!("{label} value types in the Orinium Web Compatibility dataset."),
         &body,
@@ -341,21 +563,17 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
     let mut count = 0usize;
     for function in &namespace.functions {
         let users = type_users(namespace, &function.name);
-        items.push_str(&format!(
-            r#"        <li>
-          <p class="property-name"><a href="{href}"><code>{syntax}</code></a> {badge}</p>
-          <p class="property-description">{description}</p>
-          <p class="usage">{usage}</p>
-        </li>
-"#,
-            href = link(
-                base,
-                &format!("{}/functions/{}/", namespace.name, function.name)
-            ),
-            syntax = escape(&function.syntax),
-            description = escape(&function.description),
-            badge = badge(function.orinium.support),
-            usage = usage_line(&users, &namespace.name, base),
+        let href = link(
+            base,
+            &format!("{}/functions/{}/", namespace.name, function.name),
+        );
+        items.push_str(&index_item(
+            &href,
+            "",
+            &format!("<code>{}</code>", escape(&function.syntax)),
+            function.orinium.support,
+            &function.description,
+            &usage_line(&users, &namespace.name, base),
         ));
         count += 1;
     }
@@ -369,9 +587,12 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
 "#,
     );
 
+    let sidebar = sidebar(Some(namespace), names, &CurrentPage::FunctionsIndex, base);
     page(
         base,
         names,
+        &sidebar,
+        "",
         &format!("OWC — {label} functions"),
         &format!("{label} functions in the Orinium Web Compatibility dataset."),
         &body,
@@ -430,9 +651,17 @@ pub fn type_page(
         rev = rev_line(&css_type.rev),
     );
 
+    let sidebar = sidebar(
+        Some(namespace),
+        names,
+        &CurrentPage::Type(&css_type.name),
+        base,
+    );
     page(
         base,
         names,
+        &sidebar,
+        "",
         &format!("{} — OWC", css_type.name),
         &css_type.description,
         &body,
@@ -566,27 +795,48 @@ pub fn function_page(
         rev = rev_line(&function.rev),
     );
 
+    let sidebar = sidebar(
+        Some(namespace),
+        names,
+        &CurrentPage::Function(&function.name),
+        base,
+    );
     page(
         base,
         names,
+        &sidebar,
+        "",
         &format!("{} — OWC", function.name),
         &function.description,
         &body,
     )
 }
 
-fn property_card(property: &Property, namespace: &str, base: &str) -> String {
+/// One entry in a Properties, Types or Functions list page.
+///
+/// `attrs` is placed on the `<li>` item and may be empty. `meta` is an
+/// optional last line, such as the "Used by" line. It may be empty.
+fn index_item(
+    href: &str,
+    attrs: &str,
+    label_html: &str,
+    support: SupportStatus,
+    description: &str,
+    meta: &str,
+) -> String {
+    let meta = if meta.is_empty() {
+        String::new()
+    } else {
+        format!("          <p class=\"usage\">{meta}</p>\n")
+    };
     format!(
-        r#"        <li data-property="{name}">
-          <p class="property-name"><a href="{href}"><code>{name}</code></a> {badge}</p>
+        r#"        <li{attrs}>
+          <p class="property-name"><a href="{href}">{label_html}</a> {badge}</p>
           <p class="property-description">{description}</p>
-{tags}        </li>
+{meta}        </li>
 "#,
-        href = link(base, &format!("{namespace}/properties/{}/", property.name)),
-        name = escape(&property.name),
-        description = escape(&property.description),
-        badge = badge(property.orinium.support),
-        tags = tag_list(&property.categories),
+        badge = badge(support),
+        description = escape(description),
     )
 }
 
@@ -971,6 +1221,8 @@ mod tests {
         let html = page(
             "/owc",
             &["css".to_string(), "js".to_string()],
+            "            <p>Sidebar</p>\n",
+            "",
             "OWC",
             "Test page.",
             "      <p>Body</p>\n",
@@ -978,6 +1230,8 @@ mod tests {
 
         assert!(html.contains(r#"href="/owc/css/""#));
         assert!(html.contains(r#"href="/owc/js/""#));
+        assert!(html.contains("<p>Sidebar</p>"));
+        assert!(html.contains(r#"<nav class="site-sidebar""#));
     }
 
     #[test]
@@ -1031,6 +1285,40 @@ mod tests {
 
         assert!(html.contains(r#"href="/owc/css/types/length/""#));
         assert!(html.contains("CSS Display Module Level 3"));
+    }
+
+    #[test]
+    fn property_page_lists_related_types_on_the_right_and_marks_current_page() {
+        let data = dataset();
+        let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/owc");
+        assert!(html.contains(r#"<nav class="site-sidebar""#));
+        assert!(html.contains(r#"<aside class="site-related" aria-label="Related types">"#));
+        assert!(html.contains("<h2>Related types</h2>"));
+        assert!(
+            html.contains(r#"<a class="current" aria-current="page" href="/owc/css/properties/display/"><code>display</code></a>"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"href="/owc/css/types/length/""#));
+    }
+
+    #[test]
+    fn type_sidebar_marks_current_type_and_uses_base_path() {
+        let data = dataset();
+        let html = type_page(length_type(css(&data)), css(&data), &names(&data), "/owc");
+        assert!(
+            html.contains(r#"<a class="current" aria-current="page" href="/owc/css/types/length/"><code>length</code></a>"#),
+            "{html}"
+        );
+        assert!(html.contains(r#"href="/owc/css/properties/display/""#));
+    }
+
+    #[test]
+    fn home_sidebar_lists_namespaces() {
+        let data = dataset();
+        let html = home_page(&data, &names(&data), "/owc");
+        assert!(html.contains("<h2>Namespaces</h2>"));
+        assert!(html.contains(r#"<a class="current" aria-current="page" href="/owc/">Home</a>"#));
+        assert!(html.contains(r#"href="/owc/css/""#));
     }
 
     #[test]

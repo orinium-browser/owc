@@ -39,10 +39,14 @@ pub fn link(base: &str, path: &str) -> String {
 /// Wrap page content in the shared document frame.
 ///
 /// The navigation has one link per namespace, so a new namespace appears
-/// without a code change here.
+/// without a code change here. `sidebar` is the inner HTML of the left
+/// navigation, and `related` is the inner HTML of the right panel (empty
+/// when the page has no related items).
 pub fn page(
     base: &str,
     namespaces: &[String],
+    sidebar: &str,
+    related: &str,
     title: &str,
     description: &str,
     body: &str,
@@ -57,6 +61,14 @@ pub fn page(
             )
         })
         .collect();
+
+    let related = if related.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "      <aside class=\"site-related\" aria-label=\"Related types\">\n{related}      </aside>\n"
+        )
+    };
 
     format!(
         r#"<!doctype html>
@@ -73,21 +85,35 @@ pub fn page(
       <a class="brand-name" href="{home}">
         Orinium Web Compatibility
       </a>
-      <nav class="site-nav">
+      <nav class="site-nav" aria-label="Namespaces">
 {nav}      </nav>
     </header>
-    <main>
-{body}    </main>
-    <footer class="site-footer">
-      <p>Compatibility data for the Orinium browser engine. Data comes from the generated OWC dataset.</p>
-    </footer>
+    <div class="site-layout">
+      <nav class="site-sidebar" aria-label="Site navigation">
+        <details class="sidebar-details">
+          <summary>Browse</summary>
+          <div class="sidebar-content">
+{sidebar}          </div>
+        </details>
+      </nav>
+      <div class="site-main">
+        <main>
+{body}        </main>
+        <footer class="site-footer">
+          <p>Compatibility data for the Orinium browser engine. Data comes from the generated OWC dataset.</p>
+        </footer>
+      </div>
+{related}    </div>
+    <script type="module" src="{site_script}"></script>
   </body>
 </html>
 "#,
         title = escape(title),
         description = escape(description),
         stylesheet = link(base, "styles.css"),
+        site_script = link(base, "site.js"),
         home = link(base, ""),
+        related = related,
     )
 }
 
