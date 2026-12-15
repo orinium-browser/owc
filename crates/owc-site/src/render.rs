@@ -9,7 +9,7 @@ use owc_core::{
 };
 use serde::de::DeserializeOwned;
 
-use crate::html::{escape, link, page};
+use crate::html::{BASE_TEMPLATE, escape, link, render};
 use crate::{Error, Result};
 
 /// Records loaded from the generated JSON.
@@ -274,6 +274,54 @@ fn sidebar_item(href: &str, label_html: &str, current: bool) -> String {
     } else {
         format!("            <li><a href=\"{href}\">{label_html}</a></li>\n")
     }
+}
+
+/// Wrap page content in the shared frame from `site/templates/base.html`.
+///
+/// `sidebar` is the inner HTML of the left navigation, and `related` is the
+/// inner HTML of the right panel (empty when the page has no related items).
+fn page(
+    base: &str,
+    namespaces: &[String],
+    sidebar: &str,
+    related: &str,
+    title: &str,
+    description: &str,
+    body: &str,
+) -> String {
+    let nav: String = namespaces
+        .iter()
+        .map(|name| {
+            format!(
+                "        <a href=\"{}\">{}</a>\n",
+                link(base, &format!("{name}/")),
+                escape(&name.to_uppercase())
+            )
+        })
+        .collect();
+
+    let related = if related.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "      <aside class=\"site-related\" aria-label=\"Related types\">\n{related}      </aside>\n"
+        )
+    };
+
+    render(
+        BASE_TEMPLATE,
+        &[
+            ("title", &escape(title)),
+            ("description", &escape(description)),
+            ("stylesheet", &link(base, "styles.css")),
+            ("site_script", &link(base, "site.js")),
+            ("home", &link(base, "")),
+            ("nav", &nav),
+            ("sidebar", sidebar),
+            ("related", &related),
+            ("body", body),
+        ],
+    )
 }
 
 /// The right panel for a property page: the types related to the property.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="stylesheet" href="{{stylesheet}}" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand-name" href="{{home}}">
+        Orinium Web Compatibility
+      </a>
+      <nav class="site-nav" aria-label="Namespaces">
+{{nav}}      </nav>
+    </header>
+    <div class="site-layout">
+      <nav class="site-sidebar" aria-label="Site navigation">
+        <details class="sidebar-details">
+          <summary>Browse</summary>
+          <div class="sidebar-content">
+{{sidebar}}          </div>
+        </details>
+      </nav>
+      <div class="site-main">
+        <main>
+{{body}}        </main>
+        <footer class="site-footer">
+          <p>Compatibility data for the Orinium browser engine. Data comes from the generated OWC dataset.</p>
+        </footer>
+      </div>
+{{related}}    </div>
+    <script type="module" src="{{site_script}}"></script>
+  </body>
+</html>

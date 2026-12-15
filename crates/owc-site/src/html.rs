@@ -1,4 +1,8 @@
-//! Small HTML helpers: escaping, links and the shared page frame.
+//! Small HTML helpers: escaping, links and template replacement.
+
+/// The shared page frame. Change the site layout in the template file, not in
+/// Rust code.
+pub const BASE_TEMPLATE: &str = include_str!("../../../site/templates/base.html");
 
 /// Escape text for use in HTML content and attribute values.
 pub fn escape(value: &str) -> String {
@@ -36,85 +40,35 @@ pub fn link(base: &str, path: &str) -> String {
     escape(&format!("{base}/{}", path.trim_start_matches('/')))
 }
 
-/// Wrap page content in the shared document frame.
+/// Fill a template with values.
 ///
-/// The navigation has one link per namespace, so a new namespace appears
-/// without a code change here. `sidebar` is the inner HTML of the left
-/// navigation, and `related` is the inner HTML of the right panel (empty
-/// when the page has no related items).
-pub fn page(
-    base: &str,
-    namespaces: &[String],
-    sidebar: &str,
-    related: &str,
-    title: &str,
-    description: &str,
-    body: &str,
-) -> String {
-    let nav: String = namespaces
-        .iter()
-        .map(|name| {
-            format!(
-                "        <a href=\"{}\">{}</a>\n",
-                link(base, &format!("{name}/")),
-                escape(&name.to_uppercase())
-            )
-        })
-        .collect();
+/// Every `{{name}}` in `template` is replaced with the value that has the same
+/// name in `values`. Values are inserted as-is and are not parsed for
+/// placeholders.
+///
+/// # Panics
+///
+/// Panics when the template has a placeholder without a value or an unclosed
+/// `{{`. A bad template fails the site build.
+pub fn render(template: &str, values: &[(&str, &str)]) -> String {
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
 
-    let related = if related.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "      <aside class=\"site-related\" aria-label=\"Related types\">\n{related}      </aside>\n"
-        )
-    };
-
-    format!(
-        r#"<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content="{description}" />
-    <link rel="stylesheet" href="{stylesheet}" />
-  </head>
-  <body>
-    <header class="site-header">
-      <a class="brand-name" href="{home}">
-        Orinium Web Compatibility
-      </a>
-      <nav class="site-nav" aria-label="Namespaces">
-{nav}      </nav>
-    </header>
-    <div class="site-layout">
-      <nav class="site-sidebar" aria-label="Site navigation">
-        <details class="sidebar-details">
-          <summary>Browse</summary>
-          <div class="sidebar-content">
-{sidebar}          </div>
-        </details>
-      </nav>
-      <div class="site-main">
-        <main>
-{body}        </main>
-        <footer class="site-footer">
-          <p>Compatibility data for the Orinium browser engine. Data comes from the generated OWC dataset.</p>
-        </footer>
-      </div>
-{related}    </div>
-    <script type="module" src="{site_script}"></script>
-  </body>
-</html>
-"#,
-        title = escape(title),
-        description = escape(description),
-        stylesheet = link(base, "styles.css"),
-        site_script = link(base, "site.js"),
-        home = link(base, ""),
-        related = related,
-    )
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        let Some(end) = after.find("}}") else {
+            panic!("unclosed placeholder in template");
+        };
+        let name = &after[..end];
+        let Some((_, value)) = values.iter().find(|(key, _)| *key == name) else {
+            panic!("unknown template placeholder: {{{{{name}}}}}");
+        };
+        out.push_str(value);
+        rest = &after[end + 2..];
+    }
+    out.push_str(rest);
+    out
 }
 
 #[cfg(test)]
@@ -148,5 +102,40 @@ mod tests {
             "/data/css/properties.json"
         );
         assert_eq!(link("", "a&b/"), "/a&amp;b/");
+    }
+
+    #[test]
+    fn renders_template_placeholders() {
+        let out = render(
+            "<h1>{{title}}</h1><p>{{body}}</p>",
+            &[("title", "OWC"), ("body", "<b>text</b> {{title}}")],
+        );
+        assert_eq!(out, "<h1>OWC</h1><p><b>text</b> {{title}}</p>");
+    }
+
+    #[test]
+    #[should_panic(expected = "unknown template placeholder: {{missing}}")]
+    fn rejects_unknown_placeholders() {
+        render("<p>{{missing}}</p>", &[]);
+    }
+
+    #[test]
+    fn base_template_has_all_page_placeholders() {
+        for name in [
+            "title",
+            "description",
+            "stylesheet",
+            "site_script",
+            "home",
+            "nav",
+            "sidebar",
+            "related",
+            "body",
+        ] {
+            assert!(
+                BASE_TEMPLATE.contains(&format!("{{{{{name}}}}}")),
+                "base.html must contain {{{{{name}}}}}"
+            );
+        }
     }
 }

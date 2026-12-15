@@ -50,7 +50,8 @@ owc/
 │   ├── owc-cli/           `owc validate` and `owc build`
 │   └── owc-site/          static website generator (`owc-site`)
 ├── site/
-│   ├── public/            styles.css and app.js
+│   ├── public/            styles.css, site.js and app.js
+│   ├── templates/         base.html, the shared page frame
 │   └── dist/              generated website (not committed)
 ├── .tombi.toml            maps the schemas to the data directories
 └── Cargo.toml             Cargo workspace
@@ -115,7 +116,11 @@ cargo run -p owc-site
 The generator reads `manifest.json`, loads every namespace that it lists,
 copies `site/public/` (CSS and JavaScript) and writes the complete static site
 into `site/dist`. The JSON under `data/` is copied per namespace, so a new
-namespace needs no change in `owc-site`.
+namespace needs no change in `owc-site`. The shared page frame comes from
+`site/templates/base.html`; edit that file to change the header, footer or
+meta tags. Its placeholders are `{{title}}`, `{{description}}`,
+`{{stylesheet}}`, `{{site_script}}`, `{{home}}`, `{{nav}}`, `{{sidebar}}`,
+`{{related}}` and `{{body}}`.
 
 ```text
 site/dist/
