@@ -4,8 +4,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use owc_core::{
-    CssType, Function, MANIFEST_FILE_NAME, Manifest, Namespace, Property, PropertyValue,
-    Specification, SupportStatus,
+    CssType, Function, MANIFEST_FILE_NAME, Manifest, Namespace, OriniumSupport, Property,
+    PropertyValue, Specification, SupportStatus,
 };
 use serde::de::DeserializeOwned;
 
@@ -439,7 +439,7 @@ pub fn index_page(
             &href,
             &attr,
             &label_html,
-            property.orinium.support,
+            &implemented_badge(property.orinium.implemented.unwrap_or(false)),
             &property.description,
             "",
         ));
@@ -512,7 +512,7 @@ pub fn property_page(
       <article>
         <h1><code>{name}</code></h1>
         <p class="kind">{label} property</p>
-        <p class="lede">{description}</p>
+{support_line}        <p class="lede">{description}</p>
 
         <section>
           <h2>Categories</h2>
@@ -529,6 +529,7 @@ pub fn property_page(
         home = link(base, &format!("{}/", namespace.name)),
         name = escape(&property.name),
         description = escape(&property.description),
+        support_line = support_line(property.orinium),
         support = support_table(property, namespace),
         tags = tag_list(&property.categories),
         specifications = specification_links(&property.specifications),
@@ -570,7 +571,7 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
             &href,
             "",
             &format!("<code>{}</code>", escape(&css_type.syntax)),
-            css_type.orinium.support,
+            &badge(css_type.orinium.support),
             &css_type.description,
             &usage_line(&users, &namespace.name, base),
         ));
@@ -613,7 +614,7 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
             &href,
             "",
             &format!("<code>{}</code>", escape(&function.syntax)),
-            function.orinium.support,
+            &badge(function.orinium.support),
             &function.description,
             &usage_line(&users, &namespace.name, base),
         ));
@@ -686,7 +687,7 @@ pub fn type_page(
         name = escape(&css_type.name),
         syntax = escape(&css_type.syntax),
         description = escape(&css_type.description),
-        support = support_line(css_type.orinium.support),
+        support = support_line(css_type.orinium),
         values = type_values_section(css_type, &namespace.name, base),
         used_by = used_by_section(&users, &namespace.name, base),
         specifications = specification_links(&css_type.specifications),
@@ -821,7 +822,7 @@ pub fn function_page(
         name = escape(&function.name),
         syntax = escape(&function.syntax),
         description = escape(&function.description),
-        support = support_line(function.orinium.support),
+        support = support_line(function.orinium),
         values = values_section(
             &function.values,
             function.orinium.support,
@@ -858,7 +859,7 @@ fn index_item(
     href: &str,
     attrs: &str,
     label_html: &str,
-    support: SupportStatus,
+    badge_html: &str,
     description: &str,
     meta: &str,
 ) -> String {
@@ -869,11 +870,10 @@ fn index_item(
     };
     format!(
         r#"        <li{attrs}>
-          <p class="property-name"><a href="{href}">{label_html}</a> {badge}</p>
+          <p class="property-name"><a href="{href}">{label_html}</a> {badge_html}</p>
           <p class="property-description">{description}</p>
 {meta}        </li>
 "#,
-        badge = badge(support),
         description = escape(description),
     )
 }
@@ -891,10 +891,12 @@ fn tag_list(values: &[String]) -> String {
     format!("          <ul class=\"tags\">{items}</ul>\n")
 }
 
-/// Whether a type has a page of its own. Inline-only types do not have a
-/// page. The loader drops inline definitions that a dedicated type file
-/// overrides, so a name in `inline_types` has no type file.
+/// Whether a type has a page of its own. Inline-only types and internal
+/// types do not have a page.
 fn has_type_page(namespace: &Namespace, name: &str) -> bool {
+    if name == "case" {
+        return false;
+    }
     !namespace.properties.iter().any(|property| {
         property
             .inline_types
@@ -1035,11 +1037,26 @@ fn badge(support: SupportStatus) -> String {
     )
 }
 
-fn support_line(support: SupportStatus) -> String {
-    format!(
-        "        <p class=\"support\">{} in Orinium</p>\n",
-        badge(support)
-    )
+fn implemented_badge(implemented: bool) -> String {
+    if implemented {
+        r#"<span class="badge supported">Implemented</span>"#.to_string()
+    } else {
+        r#"<span class="badge not-yet">Not implemented</span>"#.to_string()
+    }
+}
+
+fn support_line(orinium: OriniumSupport) -> String {
+    match orinium.implemented {
+        Some(implemented) => format!(
+            "        <p class=\"support\">{} in Orinium · Values: {}</p>\n",
+            implemented_badge(implemented),
+            badge(orinium.support)
+        ),
+        None => format!(
+            "        <p class=\"support\">{} in Orinium</p>\n",
+            badge(orinium.support)
+        ),
+    }
 }
 
 fn rev_line(rev: &Option<String>) -> String {
@@ -1376,12 +1393,12 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_records_get_another_badge() {
+    fn not_yet_records_get_a_red_badge() {
         let mut data = dataset();
-        data.namespaces[0].properties[0].orinium = OriniumSupport::new(SupportStatus::Unsupported);
+        data.namespaces[0].properties[0].orinium = OriniumSupport::new(SupportStatus::NotYet);
         let html = property_page(&css(&data).properties[0], css(&data), &names(&data), "/");
 
-        assert!(html.contains("badge unsupported\">Not supported"));
+        assert!(html.contains("badge not-yet\">Not yet"));
     }
 
     #[test]

@@ -1,6 +1,5 @@
 name = "overflow"
 description = "An overflow keyword, such as `visible`, `hidden`, `scroll`, `auto`, or `clip`."
-support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 

@@ -56,8 +56,6 @@ pub enum SupportStatus {
     Partial,
     /// Orinium does not support the record yet.
     NotYet,
-    /// Orinium does not support the record.
-    Unsupported,
 }
 
 impl SupportStatus {
@@ -68,7 +66,6 @@ impl SupportStatus {
             Self::Supported => "supported",
             Self::Partial => "partial",
             Self::NotYet => "not-yet",
-            Self::Unsupported => "unsupported",
         }
     }
 
@@ -94,9 +91,6 @@ impl SupportStatus {
         {
             return Some(SupportStatus::Partial);
         }
-        if statuses.contains(&SupportStatus::Unsupported) {
-            return Some(SupportStatus::Unsupported);
-        }
         Some(SupportStatus::NotYet)
     }
 
@@ -107,7 +101,6 @@ impl SupportStatus {
             Self::Supported => "Supported",
             Self::Partial => "Partial support",
             Self::NotYet => "Not yet",
-            Self::Unsupported => "Not supported",
         }
     }
 }
@@ -125,15 +118,29 @@ impl std::fmt::Display for SupportStatus {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OriniumSupport {
-    /// Support level in Orinium.
+    /// Support level derived from values.
     #[serde(default)]
     pub support: SupportStatus,
+    /// Top-level support flag from TOML (property/function only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub implemented: Option<bool>,
 }
 
 impl OriniumSupport {
-    /// Support record for a given status.
+    /// Support record for a given derived status.
     pub const fn new(support: SupportStatus) -> Self {
-        Self { support }
+        Self {
+            support,
+            implemented: None,
+        }
+    }
+
+    /// Support record with a top-level implemented flag.
+    pub const fn with_implemented(support: SupportStatus, implemented: bool) -> Self {
+        Self {
+            support,
+            implemented: Some(implemented),
+        }
     }
 }
 
@@ -392,8 +399,8 @@ mod tests {
             Some(SupportStatus::Partial)
         );
         assert_eq!(
-            SupportStatus::combine(&[SupportStatus::Unsupported, SupportStatus::NotYet]),
-            Some(SupportStatus::Unsupported)
+            SupportStatus::combine(&[SupportStatus::NotYet, SupportStatus::NotYet]),
+            Some(SupportStatus::NotYet)
         );
         assert_eq!(
             SupportStatus::combine(&[SupportStatus::Unknown, SupportStatus::Supported]),

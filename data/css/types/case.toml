@@ -1,6 +1,5 @@
 name = "case"
 description = "A special form or case of a value."
-support = "supported"
 
 [[specifications]]
 name = "CSS Color Module Level 4"

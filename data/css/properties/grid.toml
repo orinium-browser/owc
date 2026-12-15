@@ -2,7 +2,7 @@ name = "grid"
 description = "Sets all grid properties at once."
 categories = ["layout", "shorthand"]
 types = ["length", "percentage"]
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -49,7 +49,6 @@ type = "case"
 [[inline_types]]
 name = "grid-track"
 description = "A grid track size, such as `auto`, `1fr`, or `minmax(0, 1fr)`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "auto"

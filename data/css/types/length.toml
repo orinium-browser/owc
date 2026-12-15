@@ -1,6 +1,5 @@
 name = "length"
 description = "A distance value, such as `12px` or `1.5rem`."
-support = "supported"
 
 [[specifications]]
 name = "CSS Values and Units Module Level 4"

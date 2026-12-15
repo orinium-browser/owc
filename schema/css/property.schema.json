@@ -36,15 +36,8 @@
       }
     },
     "support": {
-      "description": "Required. Support level of the property in Orinium.",
-      "type": "string",
-      "enum": [
-        "supported",
-        "partial",
-        "not-yet",
-        "unsupported",
-        "unknown"
-      ]
+      "description": "Required. Whether Orinium implements this property.",
+      "type": "boolean"
     },
     "values": {
       "description": "Values that the property accepts, for example `block` or `block flow`. Optional when the property has no values of its own.",
@@ -71,7 +64,6 @@
               "supported",
               "partial",
               "not-yet",
-              "unsupported",
               "unknown"
             ]
           },
@@ -108,8 +100,7 @@
         "additionalProperties": false,
         "required": [
           "name",
-          "description",
-          "support"
+          "description"
         ],
         "properties": {
           "name": {
@@ -132,17 +123,6 @@
             "description": "The type as written in CSS syntax. Optional; defaults to `<name>`.",
             "type": "string",
             "minLength": 1
-          },
-          "support": {
-            "description": "Required. Support level of the type in Orinium.",
-            "type": "string",
-            "enum": [
-              "supported",
-              "partial",
-              "not-yet",
-              "unsupported",
-              "unknown"
-            ]
           },
           "values": {
             "description": "Values that the type accepts. A value without `type` belongs to this type.",
@@ -167,7 +147,6 @@
                     "supported",
                     "partial",
                     "not-yet",
-                    "unsupported",
                     "unknown"
                   ]
                 },

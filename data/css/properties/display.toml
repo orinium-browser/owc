@@ -3,7 +3,7 @@ description = "Specifies the display behavior of an element."
 
 categories = ["layout"]
 types = ["display-box", "display-inside", "display-outside", "display-listitem", "display-legacy"]
-support = "supported"
+support = true
 
 [[specifications]]
 name = "CSS Display Module Level 3"

@@ -2,7 +2,7 @@ name = "width"
 description = "Sets an element's width."
 categories = ["box-model"]
 types = ["length", "percentage"]
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -23,7 +23,6 @@ type = "percentage"
 [[inline_types]]
 name = "width"
 description = "A width value, such as `auto`, `100px`, or `50%`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "auto"
@@ -32,7 +31,6 @@ support = "supported"
 [[inline_types]]
 name = "box-size"
 description = "A CSS box sizing keyword, such as `min-content`, `max-content`, `fit-content`, or `stretch`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "min-content"

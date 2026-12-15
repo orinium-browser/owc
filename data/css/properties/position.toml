@@ -2,7 +2,7 @@ name = "position"
 description = "Sets how an element is positioned in a document."
 categories = ["layout"]
 types = []
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -13,7 +13,6 @@ url = "https://www.w3.org/TR/css-position-3/"
 [[inline_types]]
 name = "position"
 description = "A positioning keyword, such as `static`, `relative`, `absolute`, `fixed`, or `sticky`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "static"

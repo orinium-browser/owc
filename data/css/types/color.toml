@@ -1,6 +1,6 @@
 name = "color"
 description = "A color value, such as `red` or `#ff0066`."
-support = "supported"
+rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
 [[specifications]]
 name = "CSS Color Module Level 4"
@@ -8,4 +8,49 @@ url = "https://www.w3.org/TR/css-color-4/"
 
 [[values]]
 syntax = "rgb()"
+support = "supported"
+
+[[values]]
+syntax = "rgba()"
+support = "supported"
+
+[[values]]
+syntax = "hsl()"
+support = "supported"
+
+[[values]]
+syntax = "hsla()"
+support = "supported"
+
+[[values]]
+syntax = "hwb()"
+support = "supported"
+
+[[values]]
+syntax = "lab()"
+support = "supported"
+
+[[values]]
+syntax = "lch()"
+support = "not-yet"
+
+[[values]]
+syntax = "oklab()"
+support = "not-yet"
+
+[[values]]
+syntax = "oklch()"
+support = "not-yet"
+
+[[values]]
+syntax = "color()"
+support = "not-yet"
+
+[[values]]
+syntax = "color-mix()"
+support = "partial"
+reason = "Only srgb and lch interpolation are supported; other color spaces fall back to srgb."
+
+[[values]]
+syntax = "light-dark()"
 support = "supported"

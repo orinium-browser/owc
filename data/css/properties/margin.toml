@@ -2,7 +2,7 @@ name = "margin"
 description = "Sets the margin area on all four sides of an element."
 categories = ["box-model", "shorthand"]
 types = ["length", "percentage"]
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -43,7 +43,6 @@ type = "case"
 [[inline_types]]
 name = "margin"
 description = "A margin value, such as `auto`, `16px`, or `5%`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "auto"

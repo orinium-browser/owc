@@ -1,6 +1,5 @@
 name = "display-legacy"
 description = "A display value that sets the outer and inner display with one keyword."
-support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 

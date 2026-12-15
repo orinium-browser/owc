@@ -1,6 +1,5 @@
 name = "display-box"
 description = "A value that keeps or removes the box of an element, such as `contents` or `none`."
-support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 

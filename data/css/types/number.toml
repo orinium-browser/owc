@@ -1,6 +1,5 @@
 name = "number"
 description = "A numeric value, such as `42` or `3.14`."
-support = "supported"
 
 [[specifications]]
 name = "CSS Values and Units Module Level 4"

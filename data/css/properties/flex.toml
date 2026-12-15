@@ -2,7 +2,7 @@ name = "flex"
 description = "Sets the flex grow, shrink, and basis all at once."
 categories = ["layout", "shorthand"]
 types = ["length", "percentage"]
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -28,7 +28,6 @@ type = "percentage"
 [[inline_types]]
 name = "flex"
 description = "A flex keyword, such as `auto`, `initial`, or `none`."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "auto"

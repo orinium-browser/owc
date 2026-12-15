@@ -3,7 +3,7 @@ description = "Resets all properties except unicode-bidi, direction, and custom 
 
 categories = ["shorthand"]
 types = []
-support = "supported"
+support = true
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 

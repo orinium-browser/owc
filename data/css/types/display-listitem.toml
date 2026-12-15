@@ -1,6 +1,5 @@
 name = "display-listitem"
 description = "A value that also generates a list item marker, such as `list-item`."
-support = "not-yet"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 

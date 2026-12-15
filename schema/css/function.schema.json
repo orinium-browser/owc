@@ -34,15 +34,8 @@
       "minLength": 1
     },
     "support": {
-      "description": "Required. Support level of the function in Orinium.",
-      "type": "string",
-      "enum": [
-        "supported",
-        "partial",
-        "not-yet",
-        "unsupported",
-        "unknown"
-      ]
+      "description": "Required. Whether Orinium implements this function.",
+      "type": "boolean"
     },
     "values": {
       "description": "Argument values of the function.",
@@ -67,7 +60,6 @@
               "supported",
               "partial",
               "not-yet",
-              "unsupported",
               "unknown"
             ]
           },

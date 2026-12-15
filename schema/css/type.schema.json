@@ -8,7 +8,6 @@
   "required": [
     "name",
     "description",
-    "support",
     "specifications"
   ],
   "properties": {
@@ -32,17 +31,6 @@
       "description": "The type as written in CSS syntax, for example `<color>`. Optional; defaults to `<name>`.",
       "type": "string",
       "minLength": 1
-    },
-    "support": {
-      "description": "Required. Support level of the type in Orinium.",
-      "type": "string",
-      "enum": [
-        "supported",
-        "partial",
-        "not-yet",
-        "unsupported",
-        "unknown"
-      ]
     },
     "values": {
       "description": "Values of the type. A value without `type` belongs to this type. Optional when the type has no values of its own.",
@@ -68,7 +56,6 @@
               "supported",
               "partial",
               "not-yet",
-              "unsupported",
               "unknown"
             ]
           },

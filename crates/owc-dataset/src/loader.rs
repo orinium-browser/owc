@@ -155,8 +155,17 @@ impl Loader {
             types.extend(inline_types);
             types.sort_by(|left, right| left.name.cmp(&right.name));
             infer_property_values(&mut properties, &types);
+            for property in &mut properties {
+                derive_property_support(property);
+            }
+            for css_type in &mut types {
+                derive_type_support(css_type);
+            }
 
-            let functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
+            let mut functions = self.load_functions(&name, schemas.fn_.as_ref(), &type_names)?;
+            for function in &mut functions {
+                derive_function_support(function);
+            }
             namespaces.push(Namespace::new(name, properties, types, functions));
         }
 
@@ -570,7 +579,9 @@ impl Loader {
 
 /// Expand the short TOML forms into the canonical record fields.
 ///
-/// * `support` becomes the record's `orinium` table.
+/// * `support` becomes the record's `orinium` table. For property/function it
+///   is a bool flag (`implemented`). For type it is not set and support is
+///   derived from values.
 /// * `kind` defaults to `type` or `function`, and types get `<name>` as
 ///   `syntax` when it is omitted, and functions get `name()`.
 /// * A value of a type without `type` belongs to that type.
@@ -586,11 +597,21 @@ fn normalize_record(document: &mut toml::Value, kind: Kind) -> std::result::Resu
         return Ok(());
     }
 
-    let support = table
-        .remove("support")
-        .ok_or_else(|| "support: is required".to_string())?;
-    if !support.is_str() {
-        return Err("support: must be a string".to_string());
+    let support = table.remove("support");
+    let mut orinium = toml::Table::new();
+    match kind {
+        Kind::Property | Kind::Function => {
+            let support = support.ok_or_else(|| "support: is required".to_string())?;
+            let Some(flag) = support.as_bool() else {
+                return Err("support: must be a boolean".to_string());
+            };
+            orinium.insert("implemented".into(), toml::Value::Boolean(flag));
+        }
+        Kind::Type => {
+            if support.is_some() {
+                return Err("support: type files must not set this field; support is derived from values".to_string());
+            }
+        }
     }
 
     match kind {
@@ -632,8 +653,6 @@ fn normalize_record(document: &mut toml::Value, kind: Kind) -> std::result::Resu
         }
     }
 
-    let mut orinium = toml::Table::new();
-    orinium.insert("support".into(), support);
     table.insert("orinium".into(), toml::Value::Table(orinium));
 
     Ok(())
@@ -647,6 +666,41 @@ fn fill_value_type(value: &mut toml::Value, type_name: &str) {
     if !entry.contains_key("type") {
         entry.insert("type".into(), toml::Value::String(type_name.to_string()));
     }
+}
+
+/// Derive the record support from its values when values exist.
+fn derive_support_from_values(
+    values: &[owc_core::PropertyValue],
+    fallback: SupportStatus,
+) -> SupportStatus {
+    SupportStatus::combine(&values.iter().map(|value| value.support).collect::<Vec<_>>())
+        .unwrap_or(fallback)
+}
+
+fn bool_fallback(implemented: Option<bool>) -> SupportStatus {
+    match implemented {
+        Some(true) => SupportStatus::Supported,
+        Some(false) => SupportStatus::NotYet,
+        None => SupportStatus::Unknown,
+    }
+}
+
+fn derive_property_support(property: &mut Property) {
+    property.orinium.support =
+        derive_support_from_values(&property.values, bool_fallback(property.orinium.implemented));
+    for css_type in &mut property.inline_types {
+        css_type.orinium.support =
+            derive_support_from_values(&css_type.values, SupportStatus::Unknown);
+    }
+}
+
+fn derive_type_support(css_type: &mut CssType) {
+    css_type.orinium.support = derive_support_from_values(&css_type.values, SupportStatus::Unknown);
+}
+
+fn derive_function_support(function: &mut Function) {
+    function.orinium.support =
+        derive_support_from_values(&function.values, bool_fallback(function.orinium.implemented));
 }
 
 /// Add values that a property's associated types define but the property does
@@ -1017,13 +1071,12 @@ description = "Test dataset."
         );
     }
 
-    fn write_type(root: &Path, name: &str, support: &str, extra: &str) {
+    fn write_type(root: &Path, name: &str, extra: &str) {
         write(
             &root.join(format!("css/types/{name}.toml")),
             &format!(
                 r#"name = "{name}"
 description = "Type {name}."
-support = "{support}"
 
 [[specifications]]
 name = "Spec"
@@ -1044,13 +1097,13 @@ url = "https://example.com/spec"
     #[test]
     fn type_file_takes_precedence_over_inline_type() {
         let root = temp_root("inline");
-        write_type(&root, "foo", "supported", "");
+        write_type(&root, "foo", "");
         write(
             &root.join("css/properties/a.toml"),
             r#"name = "a"
 description = "A property."
 categories = ["layout"]
-support = "supported"
+support = true
 
 [[specifications]]
 name = "Spec"
@@ -1069,12 +1122,10 @@ type = "bar"
 [[inline_types]]
 name = "foo"
 description = "Foo defined inline."
-support = "supported"
 
 [[inline_types]]
 name = "bar"
 description = "Bar defined inline."
-support = "partial"
 values = []
 "#,
         );
@@ -1102,7 +1153,7 @@ values = []
             .iter()
             .find(|css_type| css_type.name == "bar")
             .unwrap();
-        assert_eq!(bar.orinium.support, SupportStatus::Partial);
+        assert_eq!(bar.orinium.support, SupportStatus::Unknown);
 
         fs::remove_dir_all(&root).ok();
     }
@@ -1113,7 +1164,6 @@ values = []
         write_type(
             &root,
             "foo",
-            "supported",
             r#"
 [[values]]
 syntax = "foo"
@@ -1137,7 +1187,6 @@ type = "bar"
         write_type(
             &root,
             "bar",
-            "supported",
             r#"
 [[values]]
 syntax = "bar"
@@ -1152,14 +1201,14 @@ syntax = "from-bar"
 support = "supported"
 "#,
         );
-        write_type(&root, "empty", "supported", "");
+        write_type(&root, "empty", "");
         write(
             &root.join("css/properties/a.toml"),
             r#"name = "a"
 description = "A property with associated types."
 categories = ["layout"]
 types = ["foo", "bar", "empty"]
-support = "supported"
+support = true
 
 [[specifications]]
 name = "Spec"
@@ -1167,7 +1216,7 @@ url = "https://example.com/spec"
 
 [[values]]
 syntax = "shared"
-support = "unsupported"
+support = "not-yet"
 type = "foo"
 
 [[values]]
@@ -1181,7 +1230,7 @@ type = "foo"
             r#"name = "b"
 description = "A property with an inline type."
 categories = ["layout"]
-support = "supported"
+support = true
 
 [[specifications]]
 name = "Spec"
@@ -1190,7 +1239,6 @@ url = "https://example.com/spec"
 [[inline_types]]
 name = "inline"
 description = "Inline type."
-support = "supported"
 
 [[inline_types.values]]
 syntax = "inline-value"
@@ -1220,7 +1268,7 @@ support = "supported"
         assert_eq!(
             values,
             vec![
-                ("shared", SupportStatus::Unsupported, "foo"),
+                ("shared", SupportStatus::NotYet, "foo"),
                 ("only-explicit", SupportStatus::Supported, "foo"),
                 ("foo", SupportStatus::Supported, "foo"),
                 ("from-foo", SupportStatus::Partial, "foo"),
@@ -1261,7 +1309,7 @@ support = "supported"
             r#"name = "p"
 description = "A property."
 categories = ["layout"]
-support = "supported"
+support = true
 
 [[specifications]]
 name = "Spec"
@@ -1270,7 +1318,6 @@ url = "https://example.com/spec"
 [[inline_types]]
 name = "inline"
 description = "Inline type."
-support = "partial"
 
 [[inline_types.values]]
 syntax = "auto"
@@ -1278,7 +1325,7 @@ support = "supported"
 
 [[inline_types.values]]
 syntax = "off"
-support = "unsupported"
+support = "not-yet"
 "#,
         );
 
@@ -1286,7 +1333,8 @@ support = "unsupported"
         let namespace = dataset.namespace("css").unwrap();
         let property = &namespace.properties[0];
 
-        assert_eq!(property.orinium.support, SupportStatus::Supported);
+        // Support is derived from values, not from top-level `support =`.
+        assert_eq!(property.orinium.support, SupportStatus::Partial);
         assert_eq!(property.values.len(), 2);
 
         let inline = namespace
@@ -1310,7 +1358,7 @@ support = "unsupported"
     #[test]
     fn rejects_records_without_support() {
         let root = temp_root("missing-support");
-        write_type(&root, "foo", "supported", "");
+        write_type(&root, "foo", "");
         write(
             &root.join("css/properties/p.toml"),
             r#"name = "p"

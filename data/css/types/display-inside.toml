@@ -1,6 +1,5 @@
 name = "display-inside"
 description = "The inner display type, such as `flow`, `flex` or `grid`."
-support = "supported"
 
 rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 
@@ -31,4 +30,4 @@ support = "supported"
 
 [[values]]
 syntax = "ruby"
-support = "unsupported"
+support = "not-yet"
