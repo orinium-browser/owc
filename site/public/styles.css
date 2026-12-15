@@ -163,7 +163,6 @@ code {
 }
 
 .sidebar-list a,
-.sidebar-text,
 .related-list a,
 .related-text {
   display: block;
@@ -224,6 +223,12 @@ code {
   .related-list a,
   .related-text {
     padding: 0.4rem 0.4rem;
+  }
+}
+
+@media (min-width: 30.0625rem) and (max-width: 52rem) {
+  .table-scroll .support-table {
+    min-width: 26rem;
   }
 }
 
@@ -431,6 +436,15 @@ h2 {
 
 .syntax {
   margin: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .support-table {

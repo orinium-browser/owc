@@ -461,7 +461,7 @@ pub fn property_page(
     };
 
     let body = format!(
-        r#"      <nav class="breadcrumb">
+        r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{home}">{label} properties</a>
         <span aria-hidden="true">/</span>
         <span>{name}</span>
@@ -610,7 +610,7 @@ pub fn type_page(
     let users = type_users(namespace, &css_type.name);
 
     let body = format!(
-        r#"      <nav class="breadcrumb">
+        r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{index}">{label} types</a>
         <span aria-hidden="true">/</span>
         <span>{name}</span>
@@ -720,13 +720,15 @@ fn values_section(
         r#"        <section>
           <h2>Values</h2>
           <p class="support">{}</p>
-          <table class="support-table">
-            <thead>
-              <tr><th scope="col">Value</th><th scope="col">Status</th></tr>
-            </thead>
-            <tbody>
-{rows}            </tbody>
-          </table>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Values">
+            <table class="support-table">
+              <thead>
+                <tr><th scope="col">Value</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody>
+{rows}              </tbody>
+            </table>
+          </div>
         </section>
 "#,
         badge(combined)
@@ -749,7 +751,7 @@ pub fn function_page(
     let users = type_users(namespace, &function.name);
 
     let body = format!(
-        r#"      <nav class="breadcrumb">
+        r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{index}">{label} functions</a>
         <span aria-hidden="true">/</span>
         <span>{name}</span>
@@ -968,13 +970,15 @@ fn support_table(property: &Property, namespace: &Namespace) -> String {
     format!(
         r#"        <section>
           <h2>Orinium support</h2>
-          <table class="support-table">
-            <thead>
-              <tr><th scope="col">Item</th><th scope="col">Status</th></tr>
-            </thead>
-            <tbody>
-{rows}            </tbody>
-          </table>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Orinium support">
+            <table class="support-table">
+              <thead>
+                <tr><th scope="col">Item</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody>
+{rows}              </tbody>
+            </table>
+          </div>
         </section>
 
 "#
