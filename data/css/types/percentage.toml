@@ -6,3 +6,7 @@ rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
 [[specifications]]
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"

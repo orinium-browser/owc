@@ -6,6 +6,10 @@ name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
 
 [[values]]
+syntax = "<number>"
+support = "supported"
+
+[[values]]
 syntax = "Scientific notation"
 support = "unknown"
 type = "case"
