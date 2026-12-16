@@ -17,3 +17,103 @@ type = "case"
 syntax = "Number and angle expressions"
 support = "supported"
 type = "case"
+
+[[values]]
+syntax = "min()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "max()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "clamp()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "round()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "sin()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "cos()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "tan()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "asin()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "acos()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "atan()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "atan2()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "pow()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "sqrt()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "hypot()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "log()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "exp()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "abs()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "sign()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "mod()"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "rem()"
+support = "supported"
+type = "case"
