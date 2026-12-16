@@ -1,0 +1,52 @@
+name = "place-self"
+description = "Sets align-self and justify-self at once."
+categories = ["layout", "shorthand"]
+longhands = ["align-self", "justify-self"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Alignment Module Level 3"
+url = "https://www.w3.org/TR/css-align-3/"
+
+[[inline_types]]
+name = "place-self"
+description = "One or two alignment keywords, such as `center` or `start end`."
+
+[[inline_types.values]]
+syntax = "stretch"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "flex-start"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "start"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "center"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "flex-end"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "end"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "One or two values for align-self and justify-self"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "auto"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "baseline"
+support = "not-yet"

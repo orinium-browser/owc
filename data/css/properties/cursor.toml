@@ -1,0 +1,103 @@
+name = "cursor"
+description = "Sets the type of mouse cursor shown over an element."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Basic User Interface Module Level 4"
+url = "https://www.w3.org/TR/css-ui-4/"
+
+[[inline_types]]
+name = "cursor"
+description = "A cursor keyword or custom cursor image, such as `pointer`, `auto`, or `url()`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "default"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "pointer"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "text"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "move"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "not-allowed"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "wait"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "crosshair"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "grab"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "grabbing"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "url()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "url() with hotspot coordinates"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "Comma-separated fallback list"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "help"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "progress"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "cell"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "vertical-text"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "alias"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "copy"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "zoom-in"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "zoom-out"
+support = "not-yet"

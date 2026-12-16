@@ -1,0 +1,53 @@
+name = "object-position"
+description = "Sets the position of a replaced element's content inside its box."
+categories = ["layout"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Images Module Level 3"
+url = "https://www.w3.org/TR/css-images-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "object-position"
+description = "A position keyword or multi-value syntax, such as `left`, `center`, or `right 10px bottom 20px`."
+
+[[inline_types.values]]
+syntax = "left"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "right"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "top"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "bottom"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "center"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "Two-value syntax"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "Three- and four-value edge-offset syntax"
+support = "supported"

@@ -1,0 +1,35 @@
+name = "writing-mode"
+description = "Sets the horizontal or vertical writing mode of text lines."
+categories = ["text"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Writing Modes Module Level 4"
+url = "https://www.w3.org/TR/css-writing-modes-4/"
+
+[[inline_types]]
+name = "writing-mode"
+description = "A writing mode keyword, such as `horizontal-tb`, `vertical-rl`, or `vertical-lr`."
+
+[[inline_types.values]]
+syntax = "horizontal-tb"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "vertical-rl"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "vertical-lr"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "sideways-rl"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "sideways-lr"
+support = "not-yet"

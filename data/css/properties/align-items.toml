@@ -1,0 +1,47 @@
+name = "align-items"
+description = "Sets the default alignment of items on the cross axis."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Alignment Module Level 3"
+url = "https://www.w3.org/TR/css-align-3/"
+
+[[inline_types]]
+name = "align-items"
+description = "An alignment keyword, such as `stretch`, `flex-start`, `center`, or `flex-end`."
+
+[[inline_types.values]]
+syntax = "stretch"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "flex-start"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "start"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "center"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "flex-end"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "end"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "normal"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "baseline"
+support = "not-yet"

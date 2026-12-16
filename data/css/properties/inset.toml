@@ -1,0 +1,43 @@
+name = "inset"
+description = "Sets the top, right, bottom, and left offsets at once."
+categories = ["layout", "shorthand"]
+longhands = ["top", "right", "bottom", "left"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Positioned Layout Module Level 3"
+url = "https://www.w3.org/TR/css-position-3/"
+
+[[specifications]]
+name = "CSS Anchor Positioning"
+url = "https://www.w3.org/TR/css-anchor-position-1/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "One to four values for top, right, bottom, and left"
+support = "supported"
+type = "case"
+
+[[inline_types]]
+name = "inset"
+description = "An inset keyword or function, such as `auto` or `anchor()`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "anchor()"
+support = "supported"

@@ -1,0 +1,16 @@
+name = "text-decoration-color"
+description = "Sets the color of text decorations."
+categories = ["text"]
+types = ["color"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Text Decoration Module Level 3"
+url = "https://www.w3.org/TR/css-text-decor-3/"
+
+[[values]]
+syntax = "currentColor"
+support = "supported"
+type = "color"

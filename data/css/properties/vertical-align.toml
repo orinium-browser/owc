@@ -1,0 +1,59 @@
+name = "vertical-align"
+description = "Sets the vertical alignment of an inline or table-cell element."
+categories = ["text"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Inline Layout Module Level 3"
+url = "https://www.w3.org/TR/css-inline-3/"
+
+[[specifications]]
+name = "Cascading Style Sheets Level 2 Revision 1 (CSS 2.1) Specification"
+url = "https://www.w3.org/TR/CSS2/visudet.html#propdef-vertical-align"
+
+[[inline_types]]
+name = "vertical-align"
+description = "A vertical alignment keyword, such as `baseline`, `sub`, `super`, or `middle`."
+
+[[inline_types.values]]
+syntax = "baseline"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "sub"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "super"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "text-top"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "text-bottom"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "middle"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "top"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "bottom"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "<length>"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "<percentage>"
+support = "not-yet"

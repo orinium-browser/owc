@@ -1,0 +1,32 @@
+name = "aspect-ratio"
+description = "Sets a preferred aspect ratio for an element's box."
+categories = ["layout"]
+types = ["number"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 4"
+url = "https://www.w3.org/TR/css-sizing-4/"
+
+[[values]]
+syntax = "<number>"
+support = "supported"
+type = "number"
+
+[[inline_types]]
+name = "aspect-ratio"
+description = "An aspect ratio value, such as `auto`, `16 / 9`, or `auto 16 / 9`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "<number> / <number>"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "auto with a ratio"
+support = "supported"
