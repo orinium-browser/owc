@@ -434,6 +434,14 @@ h2 {
   font-size: 0.85rem;
 }
 
+.usage-details summary {
+  cursor: pointer;
+}
+
+.usage-details .record-list {
+  margin-top: 0.3rem;
+}
+
 .syntax {
   margin: 0;
 }

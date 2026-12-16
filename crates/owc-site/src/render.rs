@@ -879,7 +879,7 @@ fn index_item(
     let meta = if meta.is_empty() {
         String::new()
     } else {
-        format!("          <p class=\"usage\">{meta}</p>\n")
+        format!("          <div class=\"usage\">{meta}</div>\n")
     };
     format!(
         r#"        <li{attrs}>
@@ -1219,25 +1219,68 @@ fn function_usage_line(users: &FunctionUsers, namespace: &Namespace, base: &str)
         }
         _ => {
             let mut parts = Vec::new();
+            let mut items = String::new();
             if !users.functions.is_empty() {
-                parts.push(count_label(users.functions.len(), "function"));
+                parts.push(count_label(users.functions.len(), "function", "functions"));
+                for function in &users.functions {
+                    items.push_str(&format!(
+                        "<li><a href=\"{}\"><code>{}</code></a></li>",
+                        link(
+                            base,
+                            &format!("{}/functions/{}/", namespace.name, function.name)
+                        ),
+                        escape(&function.name)
+                    ));
+                }
             }
             if !users.types.is_empty() {
-                parts.push(count_label(users.types.len(), "type"));
+                parts.push(count_label(users.types.len(), "type", "types"));
+                for css_type in &users.types {
+                    let target = if has_type_page(namespace, &css_type.name) {
+                        format!(
+                            "<a href=\"{}\"><code>{}</code></a>",
+                            link(
+                                base,
+                                &format!("{}/types/{}/", namespace.name, css_type.name)
+                            ),
+                            escape(&css_type.name)
+                        )
+                    } else {
+                        format!("<code>{}</code>", escape(&css_type.name))
+                    };
+                    items.push_str(&format!("<li>{target}</li>"));
+                }
             }
             if !users.properties.is_empty() {
-                parts.push(count_label(users.properties.len(), "property"));
+                parts.push(count_label(
+                    users.properties.len(),
+                    "property",
+                    "properties",
+                ));
+                for property in &users.properties {
+                    items.push_str(&format!(
+                        "<li><a href=\"{}\"><code>{}</code></a></li>",
+                        link(
+                            base,
+                            &format!("{}/properties/{}/", namespace.name, property.name)
+                        ),
+                        escape(&property.name)
+                    ));
+                }
             }
-            format!("Used by {}", parts.join(", "))
+            format!(
+                "<details class=\"usage-details\"><summary>Used by {}</summary><ul class=\"record-list\">{items}</ul></details>",
+                parts.join(", ")
+            )
         }
     }
 }
 
-fn count_label(count: usize, noun: &str) -> String {
+fn count_label(count: usize, singular: &str, plural: &str) -> String {
     if count == 1 {
-        format!("1 {noun}")
+        format!("1 {singular}")
     } else {
-        format!("{count} {noun}s")
+        format!("{count} {plural}")
     }
 }
 
@@ -1325,7 +1368,22 @@ fn usage_line(users: &[&Property], namespace: &str, base: &str) -> String {
             link(base, &format!("{namespace}/properties/{}/", only.name)),
             escape(&only.name)
         ),
-        users => format!("Used by {} properties", users.len()),
+        users => {
+            let items: String = users
+                .iter()
+                .map(|property| {
+                    format!(
+                        "<li><a href=\"{}\"><code>{}</code></a></li>",
+                        link(base, &format!("{namespace}/properties/{}/", property.name)),
+                        escape(&property.name)
+                    )
+                })
+                .collect();
+            format!(
+                "<details class=\"usage-details\"><summary>Used by {} properties</summary><ul class=\"record-list\">{items}</ul></details>",
+                users.len()
+            )
+        }
     }
 }
 
