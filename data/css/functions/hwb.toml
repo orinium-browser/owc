@@ -2,7 +2,7 @@ name = "hwb"
 description = "Defines a color by hue, whiteness, and blackness."
 support = true
 
-rev = "c219507fa9649c09b6b052487a6dbe7bd16bd143"
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
 
 [[specifications]]
 name = "CSS Color Module Level 4"

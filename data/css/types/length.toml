@@ -1,6 +1,97 @@
 name = "length"
 description = "A distance value, such as `12px` or `1.5rem`."
 
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
 [[specifications]]
 name = "CSS Values and Units Module Level 4"
 url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "px"
+support = "supported"
+
+[[values]]
+syntax = "em"
+support = "supported"
+
+[[values]]
+syntax = "rem"
+support = "partial"
+reason = "Resolved against a fixed 16px root font size."
+
+[[values]]
+syntax = "vw"
+support = "supported"
+
+[[values]]
+syntax = "vh"
+support = "supported"
+
+[[values]]
+syntax = "vmin"
+support = "not-yet"
+
+[[values]]
+syntax = "vmax"
+support = "not-yet"
+
+[[values]]
+syntax = "in"
+support = "supported"
+
+[[values]]
+syntax = "cm"
+support = "supported"
+
+[[values]]
+syntax = "mm"
+support = "supported"
+
+[[values]]
+syntax = "pt"
+support = "supported"
+
+[[values]]
+syntax = "pc"
+support = "supported"
+
+[[values]]
+syntax = "ch"
+support = "not-yet"
+
+[[values]]
+syntax = "ex"
+support = "not-yet"
+
+[[values]]
+syntax = "lh"
+support = "not-yet"
+
+[[values]]
+syntax = "dvh, svh, lvh, dvw, svw, lvw"
+support = "not-yet"
+
+[[values]]
+syntax = "0"
+support = "supported"
+
+[[values]]
+syntax = "calc()"
+support = "supported"
+
+[[values]]
+syntax = "min()"
+support = "supported"
+
+[[values]]
+syntax = "max()"
+support = "supported"
+
+[[values]]
+syntax = "clamp()"
+support = "supported"
+
+[[values]]
+syntax = "round()"
+support = "supported"
