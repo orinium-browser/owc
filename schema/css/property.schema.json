@@ -12,6 +12,28 @@
     "support",
     "specifications"
   ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "categories": {
+            "contains": {
+              "const": "shorthand"
+            }
+          }
+        },
+        "required": ["categories"]
+      },
+      "then": {
+        "required": ["longhands"],
+        "properties": {
+          "longhands": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
   "properties": {
     "name": {
       "description": "CSS property name, for example `display`.",
@@ -38,6 +60,17 @@
     "support": {
       "description": "Required. Whether Orinium implements this property.",
       "type": "boolean"
+    },
+    "longhands": {
+      "description": "Names of the longhand properties that this shorthand property expands to. Required when `categories` contains `shorthand`.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+      }
     },
     "values": {
       "description": "Values that the property accepts, for example `block` or `block flow`. Optional when the property has no values of its own.",

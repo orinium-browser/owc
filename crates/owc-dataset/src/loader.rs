@@ -841,6 +841,32 @@ fn check_property(
         }
     }
 
+    let is_shorthand = categories.iter().any(|category| *category == "shorthand");
+    if is_shorthand && property.longhands.is_empty() {
+        problems.push(
+            "longhands: at least one longhand property is required for shorthand properties"
+                .to_string(),
+        );
+    }
+    if !is_shorthand && !property.longhands.is_empty() {
+        problems.push(
+            "longhands: only allowed when categories contains \"shorthand\"".to_string(),
+        );
+    }
+    let mut longhands = BTreeSet::new();
+    for (index, longhand) in property.longhands.iter().enumerate() {
+        let field = format!("longhands[{index}]");
+        check_slug(problems, &field, longhand);
+        if longhand == &property.name {
+            problems.push(format!(
+                "{field}: a shorthand property cannot list itself as a longhand"
+            ));
+        }
+        if !longhands.insert(longhand) {
+            problems.push(format!("{field}: duplicate longhand \"{longhand}\""));
+        }
+    }
+
     check_values(&property.values, problems);
     check_value_type_refs(&property.values, problems, type_names);
     check_references(problems, "types", "type", &property.types, type_names);

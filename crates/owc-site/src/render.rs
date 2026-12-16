@@ -502,6 +502,18 @@ pub fn property_page(
         )
     };
 
+    let longhands = if property.longhands.is_empty() {
+        String::new()
+    } else {
+        section(
+            "Longhands",
+            &format!(
+                "          <ul class=\"record-list\">\n{}          </ul>\n",
+                longhand_links(property, namespace, base)
+            ),
+        )
+    };
+
     let body = format!(
         r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
         <a href="{home}">{label} properties</a>
@@ -519,7 +531,7 @@ pub fn property_page(
 {tags}
         </section>
 
-{support}{types}        <section>
+{longhands}{support}{types}        <section>
           <h2>Specifications</h2>
           <ul class="record-list">
 {specifications}          </ul>
@@ -532,6 +544,7 @@ pub fn property_page(
         support_line = support_line(property.orinium),
         support = support_table(property, namespace),
         tags = tag_list(&property.categories),
+        longhands = longhands,
         specifications = specification_links(&property.specifications),
     );
 
@@ -905,6 +918,28 @@ fn has_type_page(namespace: &Namespace, name: &str) -> bool {
     })
 }
 
+fn longhand_links(property: &Property, namespace: &Namespace, base: &str) -> String {
+    property
+        .longhands
+        .iter()
+        .map(|name| {
+            if namespace
+                .properties
+                .iter()
+                .any(|other| other.name == *name)
+            {
+                format!(
+                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                    link(base, &format!("{}/properties/{}/", namespace.name, name)),
+                    escape(name)
+                )
+            } else {
+                format!("            <li><code>{}</code></li>\n", escape(name))
+            }
+        })
+        .collect()
+}
+
 fn type_links(namespace: &Namespace, base: &str, names: &[String]) -> String {
     names
         .iter()
@@ -1157,6 +1192,7 @@ mod tests {
                     name: "display".to_string(),
                     description: "Specifies <display> & more.".to_string(),
                     categories: vec!["layout".to_string()],
+                    longhands: Vec::new(),
                     values: vec![
                         PropertyValue {
                             syntax: "block flow".to_string(),
@@ -1372,6 +1408,7 @@ mod tests {
             name: "color".to_string(),
             description: "Sets the foreground color.".to_string(),
             categories: Vec::new(),
+            longhands: Vec::new(),
             values: vec![PropertyValue {
                 syntax: "currentColor".to_string(),
                 support: SupportStatus::Supported,

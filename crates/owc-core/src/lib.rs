@@ -191,6 +191,10 @@ pub struct Property {
     /// Categories that the property belongs to.
     #[serde(default)]
     pub categories: Vec<String>,
+    /// Names of the longhand properties that a shorthand property expands to.
+    /// Required when `categories` contains `shorthand`.
+    #[serde(default)]
+    pub longhands: Vec<String>,
     /// Values that the property accepts.
     #[serde(default)]
     pub values: Vec<PropertyValue>,
