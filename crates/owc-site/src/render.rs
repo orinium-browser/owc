@@ -923,18 +923,25 @@ fn longhand_links(property: &Property, namespace: &Namespace, base: &str) -> Str
         .longhands
         .iter()
         .map(|name| {
-            if namespace
+            let longhand = namespace
                 .properties
                 .iter()
-                .any(|other| other.name == *name)
-            {
-                format!(
-                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                .find(|other| other.name == *name);
+            let target = match longhand {
+                Some(_) => format!(
+                    "<a href=\"{}\"><code>{}</code></a>",
                     link(base, &format!("{}/properties/{}/", namespace.name, name)),
                     escape(name)
-                )
+                ),
+                None => format!("<code>{}</code>", escape(name)),
+            };
+            let implemented = longhand
+                .map(|other| implemented_badge(other.orinium.implemented.unwrap_or(false)))
+                .unwrap_or_default();
+            if implemented.is_empty() {
+                format!("            <li>{target}</li>\n")
             } else {
-                format!("            <li><code>{}</code></li>\n", escape(name))
+                format!("            <li>{target} {implemented}</li>\n")
             }
         })
         .collect()

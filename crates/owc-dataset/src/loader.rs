@@ -330,6 +330,7 @@ impl Loader {
         }
 
         let mut properties = Vec::with_capacity(files.len());
+        let mut paths = Vec::with_capacity(files.len());
         let mut seen: HashMap<String, PathBuf> = HashMap::new();
 
         for path in files {
@@ -355,6 +356,28 @@ impl Loader {
             }
 
             properties.push(property);
+            paths.push(path);
+        }
+
+        let property_names: BTreeSet<&str> = properties
+            .iter()
+            .map(|property| property.name.as_str())
+            .collect();
+        for (property, path) in properties.iter().zip(&paths) {
+            let mut problems = Vec::new();
+            for (index, longhand) in property.longhands.iter().enumerate() {
+                if !property_names.contains(longhand.as_str()) {
+                    problems.push(format!(
+                        "longhands[{index}]: unknown property \"{longhand}\" (no property file in this namespace)"
+                    ));
+                }
+            }
+            if !problems.is_empty() {
+                return Err(Error::Invalid {
+                    path: path.clone(),
+                    problems,
+                });
+            }
         }
 
         Ok(properties)
