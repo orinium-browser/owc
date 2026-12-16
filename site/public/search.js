@@ -5,6 +5,7 @@ const input = document.querySelector('#site-search');
 const kindSelect = document.querySelector('#filter-kind');
 const implementedSelect = document.querySelector('#filter-implemented');
 const supportSelect = document.querySelector('#filter-support');
+const resetButton = document.querySelector('#search-reset');
 const status = document.querySelector('#search-status');
 const empty = document.querySelector('#search-empty');
 const list = document.querySelector('#search-results');
@@ -60,6 +61,41 @@ function createItem(record) {
 
 let records = [];
 
+function optionValue(select, value) {
+  if (!select) return 'all';
+  return Array.from(select.options).some((option) => option.value === value)
+    ? value
+    : 'all';
+}
+
+function readParams() {
+  const params = new URLSearchParams(window.location.search);
+  if (input) input.value = params.get('q') ?? '';
+  if (kindSelect) kindSelect.value = optionValue(kindSelect, params.get('kind') ?? 'all');
+  if (implementedSelect) {
+    implementedSelect.value = optionValue(
+      implementedSelect,
+      params.get('implemented') ?? 'all'
+    );
+  }
+  if (supportSelect) {
+    supportSelect.value = optionValue(supportSelect, params.get('support') ?? 'all');
+  }
+}
+
+function syncParams(query, kind, implemented, support) {
+  const url = new URL(window.location.href);
+  const values = { q: query, kind, implemented, support };
+  for (const [key, value] of Object.entries(values)) {
+    if (!value || value === 'all') {
+      url.searchParams.delete(key);
+    } else {
+      url.searchParams.set(key, value);
+    }
+  }
+  window.history.replaceState(null, '', url);
+}
+
 function update() {
   if (!form || !input || !status || !empty || !list) {
     return;
@@ -69,6 +105,9 @@ function update() {
   const kind = kindSelect?.value ?? 'all';
   const implemented = implementedSelect?.value ?? 'all';
   const support = supportSelect?.value ?? 'all';
+  const filtered = query || kind !== 'all' || implemented !== 'all' || support !== 'all';
+  if (resetButton) resetButton.hidden = !filtered;
+  syncParams(input.value.trim(), kind, implemented, support);
 
   const matches = records.filter((record) => {
     if (kind !== 'all' && record.kind !== kind) return false;
@@ -82,7 +121,6 @@ function update() {
   });
 
   list.replaceChildren(...matches.map(createItem));
-  const filtered = query || kind !== 'all' || implemented !== 'all' || support !== 'all';
   status.textContent = filtered
     ? `${matches.length} of ${records.length} records match.`
     : `${records.length} records.`;
@@ -98,7 +136,11 @@ if (form && input && status && empty && list) {
     event.preventDefault();
     update();
   });
+  form.addEventListener('reset', () => {
+    window.setTimeout(update, 0);
+  });
 
+  readParams();
   try {
     records = await loadRecords();
     update();

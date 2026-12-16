@@ -8,10 +8,15 @@
     <link rel="stylesheet" href="{{stylesheet}}" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header">
       <a class="brand-name" href="{{home}}">
         Orinium Web Compatibility
       </a>
+      <form class="header-search" action="{{search}}" method="get" role="search">
+        <input type="search" name="q" aria-label="Search all records" placeholder="Search records" autocomplete="off" spellcheck="false" />
+        <button type="submit">Search</button>
+      </form>
       <nav class="site-nav" aria-label="Namespaces">
 {{nav}}      </nav>
     </header>
@@ -24,7 +29,7 @@
         </details>
       </nav>
       <div class="site-main">
-        <main>
+        <main id="main-content" tabindex="-1">
 {{body}}        </main>
         <footer class="site-footer">
           <p>Compatibility data for the Orinium browser engine. Data comes from the generated OWC dataset.</p>

@@ -10,3 +10,28 @@ if (sidebar) {
     sidebar.open = event.matches;
   });
 }
+
+// Press "/" to focus the first visible search input, unless the user is
+// already typing in a field.
+document.addEventListener('keydown', (event) => {
+  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+    return;
+  }
+  const target = event.target;
+  if (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  ) {
+    return;
+  }
+  const searchInputs = Array.from(document.querySelectorAll('input[type="search"]')).filter(
+    (element) => element.offsetParent !== null
+  );
+  const search =
+    searchInputs.find((element) => element.closest('main')) ?? searchInputs[0];
+  if (search) {
+    event.preventDefault();
+    search.focus();
+  }
+});

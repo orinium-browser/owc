@@ -44,15 +44,72 @@ code {
   font-size: 0.95em;
 }
 
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -3rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  border: 1px solid var(--accent);
+  border-radius: 0.35rem;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
 .site-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
   max-width: 72rem;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 1rem;
   border-bottom: 1px solid var(--border);
+}
+
+.header-search {
+  display: flex;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.header-search input {
+  width: 12rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+}
+
+.header-search button,
+.search-actions button {
+  padding: 0.3rem 0.65rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+
+.header-search button:hover,
+.search-actions button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.header-search input:focus-visible,
+.header-search button:focus-visible,
+.search-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .brand-name {
@@ -65,7 +122,6 @@ code {
 .site-nav {
   display: flex;
   gap: 0.9rem;
-  margin-left: auto;
   font-size: 0.9rem;
 }
 
@@ -237,6 +293,16 @@ code {
     padding: 1rem 0.9rem 0.75rem;
   }
 
+  .header-search {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .header-search input {
+    flex: 1;
+    width: auto;
+  }
+
   .site-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
@@ -393,6 +459,14 @@ h2 {
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 0.35rem;
+}
+
+.search-actions {
+  margin-top: 0.75rem;
+}
+
+.search-actions button {
+  font-size: 0.8rem;
 }
 
 .property-list {

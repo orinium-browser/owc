@@ -83,6 +83,10 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
         let root = PathBuf::from(&namespace.name);
         pages.push((
             root.join("index.html"),
+            namespace_page(namespace, &names, base),
+        ));
+        pages.push((
+            root.join("properties/index.html"),
             index_page(namespace, &data.manifest, &names, base),
         ));
         pages.push((
@@ -144,6 +148,7 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
 enum CurrentPage<'a> {
     Home,
     Search,
+    NamespaceOverview,
     PropertiesIndex,
     Property(&'a str),
     TypesIndex,
@@ -195,7 +200,7 @@ fn sidebar(
 
     let overview = [
         sidebar_item(
-            &link(base, &format!("{}/", namespace.name)),
+            &link(base, &format!("{}/properties/", namespace.name)),
             "Properties",
             matches!(current, CurrentPage::PropertiesIndex),
         ),
@@ -222,10 +227,7 @@ fn sidebar(
                 .iter()
                 .map(|property| {
                     sidebar_item(
-                        &link(
-                            base,
-                            &format!("{}/properties/{}/", namespace.name, property.name),
-                        ),
+                        &record_path(base, &namespace.name, RecordKind::Property, &property.name),
                         &format!("<code>{}</code>", escape(&property.name)),
                         property.name == *property_name,
                     )
@@ -240,10 +242,7 @@ fn sidebar(
                 .filter(|css_type| has_type_page(namespace, &css_type.name))
                 .map(|css_type| {
                     sidebar_item(
-                        &link(
-                            base,
-                            &format!("{}/types/{}/", namespace.name, css_type.name),
-                        ),
+                        &record_path(base, &namespace.name, RecordKind::Type, &css_type.name),
                         &format!("<code>{}</code>", escape(&css_type.name)),
                         css_type.name == *type_name,
                     )
@@ -257,10 +256,7 @@ fn sidebar(
                 .iter()
                 .map(|function| {
                     sidebar_item(
-                        &link(
-                            base,
-                            &format!("{}/functions/{}/", namespace.name, function.name),
-                        ),
+                        &record_path(base, &namespace.name, RecordKind::Function, &function.name),
                         &format!("<code>{}</code>", escape(&function.name)),
                         function.name == *function_name,
                     )
@@ -306,7 +302,7 @@ fn page(
     description: &str,
     body: &str,
 ) -> String {
-    let mut nav: String = namespaces
+    let nav: String = namespaces
         .iter()
         .map(|name| {
             format!(
@@ -316,10 +312,6 @@ fn page(
             )
         })
         .collect();
-    nav.push_str(&format!(
-        "        <a href=\"{}\">Search</a>\n",
-        link(base, "search/")
-    ));
 
     let related = if related.is_empty() {
         String::new()
@@ -337,11 +329,88 @@ fn page(
             ("stylesheet", &link(base, "styles.css")),
             ("site_script", &link(base, "site.js")),
             ("home", &link(base, "")),
+            ("search", &link(base, "search/")),
             ("nav", &nav),
             ("sidebar", sidebar),
             ("related", &related),
             ("body", body),
         ],
+    )
+}
+
+/// The namespace overview page. It links to the properties, types, and
+/// functions lists of the namespace.
+pub fn namespace_page(namespace: &Namespace, names: &[String], base: &str) -> String {
+    let label = namespace.name.to_uppercase();
+    let property_count = namespace.properties.len();
+    let type_count = visible_type_count(namespace);
+    let function_count = namespace.functions.len();
+
+    let entries = [
+        (
+            "Properties",
+            property_count,
+            "property",
+            "properties",
+            format!("{}/properties/", namespace.name),
+            "All properties in the namespace.",
+        ),
+        (
+            "Types",
+            type_count,
+            "value type",
+            "value types",
+            format!("{}/types/", namespace.name),
+            "All value types in the namespace.",
+        ),
+        (
+            "Functions",
+            function_count,
+            "function",
+            "functions",
+            format!("{}/functions/", namespace.name),
+            "All functions in the namespace.",
+        ),
+    ];
+
+    let mut items = String::new();
+    for (title, count, singular, plural, path, description) in entries {
+        let noun = if count == 1 { singular } else { plural };
+        items.push_str(&format!(
+            r#"        <li>
+          <p class="property-name"><a href="{href}">{title}</a></p>
+          <p class="property-description">{count} {noun} — {description}</p>
+        </li>
+"#,
+            href = link(base, &path),
+            title = escape(title),
+            description = escape(description),
+        ));
+    }
+
+    let body = format!(
+        r#"      <h1>{label}</h1>
+      <p class="lede">{property_count} properties, {type_count} value types, and {function_count} functions in the Orinium Web Compatibility dataset.</p>
+
+      <ul class="property-list">
+{items}      </ul>
+"#,
+    );
+
+    let sidebar = sidebar(
+        Some(namespace),
+        names,
+        &CurrentPage::NamespaceOverview,
+        base,
+    );
+    page(
+        base,
+        names,
+        &sidebar,
+        "",
+        &format!("OWC — {label}"),
+        &format!("{label} compatibility data in the Orinium Web Compatibility dataset."),
+        &body,
     )
 }
 
@@ -392,12 +461,6 @@ fn related_type_names(property: &Property) -> Vec<String> {
 pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
     let mut items = String::new();
     for namespace in &data.namespaces {
-        let counts = data
-            .manifest
-            .namespaces
-            .get(&namespace.name)
-            .cloned()
-            .unwrap_or_default();
         items.push_str(&format!(
             r#"        <li>
           <p class="property-name"><a href="{href}">{label}</a></p>
@@ -406,8 +469,8 @@ pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
 "#,
             href = link(base, &format!("{}/", namespace.name)),
             label = escape(&namespace.name.to_uppercase()),
-            properties = counts.property_count,
-            types = counts.type_count,
+            properties = namespace.properties.len(),
+            types = visible_type_count(namespace),
         ));
     }
 
@@ -440,7 +503,7 @@ fn search_index(data: &SiteData, base: &str) -> Result<String> {
     for namespace in &data.namespaces {
         for property in &namespace.properties {
             records.push(search_record(
-                "property",
+                RecordKind::Property,
                 namespace,
                 &property.name,
                 &property.description,
@@ -453,7 +516,7 @@ fn search_index(data: &SiteData, base: &str) -> Result<String> {
                 continue;
             }
             records.push(search_record(
-                "type",
+                RecordKind::Type,
                 namespace,
                 &css_type.name,
                 &css_type.description,
@@ -463,7 +526,7 @@ fn search_index(data: &SiteData, base: &str) -> Result<String> {
         }
         for function in &namespace.functions {
             records.push(search_record(
-                "function",
+                RecordKind::Function,
                 namespace,
                 &function.name,
                 &function.description,
@@ -481,33 +544,23 @@ fn search_index(data: &SiteData, base: &str) -> Result<String> {
 }
 
 fn search_record(
-    kind: &str,
+    kind: RecordKind,
     namespace: &Namespace,
     name: &str,
     description: &str,
     orinium: OriniumSupport,
     base: &str,
 ) -> serde_json::Value {
-    let collection = match kind {
-        "property" => "properties",
-        "type" => "types",
-        "function" => "functions",
-        _ => kind,
-    };
     serde_json::json!({
-        "kind": kind,
+        "kind": kind.record_name(),
         "namespace": namespace.name,
         "name": name,
         "description": description,
         "support": orinium.support.as_str(),
         "support_label": orinium.support.label(),
         "implemented": orinium.implemented,
-        "implemented_label": match orinium.implemented {
-            Some(true) => Some("Implemented"),
-            Some(false) => Some("Not implemented"),
-            None => None,
-        },
-        "href": record_path(base, &namespace.name, collection, name),
+        "implemented_label": orinium.implemented.map(implemented_label),
+        "href": record_path(base, &namespace.name, kind, name),
     })
 }
 
@@ -559,6 +612,9 @@ pub fn search_page(names: &[String], base: &str) -> String {
 {support_options}            </select>
           </label>
         </div>
+        <div class="search-actions">
+          <button type="reset" id="search-reset" hidden>Clear search</button>
+        </div>
         <p class="search-status" id="search-status" role="status"></p>
       </form>
 
@@ -582,7 +638,7 @@ pub fn search_page(names: &[String], base: &str) -> String {
     )
 }
 
-/// The property list page of one namespace, with client-side search.
+/// The property list page of one namespace.
 pub fn index_page(
     namespace: &Namespace,
     manifest: &Manifest,
@@ -599,15 +655,10 @@ pub fn index_page(
 
     let mut items = String::new();
     for property in &namespace.properties {
-        let href = link(
-            base,
-            &format!("{}/properties/{}/", namespace.name, property.name),
-        );
+        let href = record_path(base, &namespace.name, RecordKind::Property, &property.name);
         let label_html = format!("<code>{}</code>", escape(&property.name));
-        let attr = format!(" data-property=\"{}\"", escape(&property.name));
         items.push_str(&index_item(
             &href,
-            &attr,
             &label_html,
             &implemented_badge(property.orinium.implemented.unwrap_or(false)),
             &property.description,
@@ -619,25 +670,14 @@ pub fn index_page(
         r#"      <h1>{label} properties</h1>
       <p class="lede">{lede}</p>
 
-      <div class="search">
-        <label for="property-search">Search by name</label>
-        <input id="property-search" type="search" placeholder="for example: display" autocomplete="off" spellcheck="false" />
-        <p class="search-status" id="search-status" role="status"></p>
-      </div>
-
-      <ul class="property-list" id="property-list">
+      <ul class="property-list">
 {items}      </ul>
-
-      <p class="empty" id="search-empty" hidden>No property matches this search.</p>
 
       <p class="dataset-link">
         <a href="{json}">Dataset JSON</a> — generated from the TOML sources.
       </p>
-
-      <script type="module" src="{script}"></script>
 "#,
         json = link(base, &format!("data/{}/properties.json", namespace.name)),
-        script = link(base, "app.js"),
     );
 
     let sidebar = sidebar(Some(namespace), names, &CurrentPage::PropertiesIndex, base);
@@ -708,7 +748,7 @@ pub fn property_page(
         </section>
       </article>
 "#,
-        home = link(base, &format!("{}/", namespace.name)),
+        home = link(base, &format!("{}/properties/", namespace.name)),
         name = escape(&property.name),
         description = escape(&property.description),
         support_line = support_line(property.orinium),
@@ -746,10 +786,9 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
             continue;
         }
         let users = type_references(namespace, &css_type.name);
-        let href = record_path(base, &namespace.name, "types", &css_type.name);
+        let href = record_path(base, &namespace.name, RecordKind::Type, &css_type.name);
         items.push_str(&index_item(
             &href,
-            "",
             &format!("<code>{}</code>", escape(&css_type.syntax)),
             &badge(css_type.orinium.support),
             &css_type.description,
@@ -786,10 +825,9 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
     let mut count = 0usize;
     for function in &namespace.functions {
         let users = function_references(namespace, &function.name);
-        let href = record_path(base, &namespace.name, "functions", &function.name);
+        let href = record_path(base, &namespace.name, RecordKind::Function, &function.name);
         items.push_str(&index_item(
             &href,
-            "",
             &format!("<code>{}</code>", escape(&function.syntax)),
             &badge(function.orinium.support),
             &function.description,
@@ -1030,11 +1068,10 @@ pub fn function_page(
 
 /// One entry in a Properties, Types or Functions list page.
 ///
-/// `attrs` is placed on the `<li>` item and may be empty. `meta` is an
-/// optional last line, such as the "Used by" line. It may be empty.
+/// `meta` is an optional last line, such as the "Used by" line. It may be
+/// empty.
 fn index_item(
     href: &str,
-    attrs: &str,
     label_html: &str,
     badge_html: &str,
     description: &str,
@@ -1046,7 +1083,7 @@ fn index_item(
         format!("          <div class=\"usage\">{meta}</div>\n")
     };
     format!(
-        r#"        <li{attrs}>
+        r#"        <li>
           <p class="property-name"><a href="{href}">{label_html}</a> {badge_html}</p>
           <p class="property-description">{description}</p>
 {meta}        </li>
@@ -1082,6 +1119,14 @@ fn has_type_page(namespace: &Namespace, name: &str) -> bool {
     })
 }
 
+fn visible_type_count(namespace: &Namespace) -> usize {
+    namespace
+        .types
+        .iter()
+        .filter(|css_type| has_type_page(namespace, &css_type.name))
+        .count()
+}
+
 fn longhand_links(property: &Property, namespace: &Namespace, base: &str) -> String {
     property
         .longhands
@@ -1092,7 +1137,7 @@ fn longhand_links(property: &Property, namespace: &Namespace, base: &str) -> Str
                 .iter()
                 .find(|other| other.name == *name);
             let target = match longhand {
-                Some(_) => property_link(base, &namespace.name, name),
+                Some(_) => record_link(base, &namespace.name, RecordKind::Property, name),
                 None => format!("<code>{}</code>", escape(name)),
             };
             let implemented = longhand
@@ -1235,11 +1280,11 @@ fn badge(support: SupportStatus) -> String {
 }
 
 fn implemented_badge(implemented: bool) -> String {
-    if implemented {
-        r#"<span class="badge supported">Implemented</span>"#.to_string()
-    } else {
-        r#"<span class="badge not-yet">Not implemented</span>"#.to_string()
-    }
+    let class = if implemented { "supported" } else { "not-yet" };
+    format!(
+        "<span class=\"badge {class}\">{}</span>",
+        implemented_label(implemented)
+    )
 }
 
 fn support_line(orinium: OriniumSupport) -> String {
@@ -1272,6 +1317,11 @@ fn section(heading: &str, content: &str) -> String {
 
 /// Properties that use a type, either through `types` or through the `type`
 /// of one of their values.
+fn property_uses_type(property: &Property, name: &str) -> bool {
+    property.types.iter().any(|value| value == name)
+        || property.values.iter().any(|value| value.value_type == name)
+}
+
 fn type_references<'a>(namespace: &'a Namespace, name: &str) -> References<'a> {
     References {
         functions: Vec::new(),
@@ -1279,10 +1329,7 @@ fn type_references<'a>(namespace: &'a Namespace, name: &str) -> References<'a> {
         properties: namespace
             .properties
             .iter()
-            .filter(|property| {
-                property.types.iter().any(|value| value == name)
-                    || property.values.iter().any(|value| value.value_type == name)
-            })
+            .filter(|property| property_uses_type(property, name))
             .map(|property| property.name.as_str())
             .collect(),
     }
@@ -1314,9 +1361,7 @@ fn function_references<'a>(namespace: &'a Namespace, name: &str) -> References<'
             .properties
             .iter()
             .filter(|property| {
-                property.types.iter().any(|value| value == name)
-                    || property.values.iter().any(|value| value.value_type == name)
-                    || references_function(&property.values, name)
+                property_uses_type(property, name) || references_function(&property.values, name)
             })
             .map(|property| property.name.as_str())
             .collect(),
@@ -1324,13 +1369,21 @@ fn function_references<'a>(namespace: &'a Namespace, name: &str) -> References<'
 }
 
 #[derive(Debug, Clone, Copy)]
-enum ReferenceKind {
+enum RecordKind {
     Function,
     Type,
     Property,
 }
 
-impl ReferenceKind {
+impl RecordKind {
+    fn record_name(self) -> &'static str {
+        match self {
+            Self::Function => "function",
+            Self::Type => "type",
+            Self::Property => "property",
+        }
+    }
+
     fn collection(self) -> &'static str {
         match self {
             Self::Function => "functions",
@@ -1346,22 +1399,6 @@ impl ReferenceKind {
             Self::Property => "Properties",
         }
     }
-
-    fn singular(self) -> &'static str {
-        match self {
-            Self::Function => "function",
-            Self::Type => "type",
-            Self::Property => "property",
-        }
-    }
-
-    fn plural(self) -> &'static str {
-        match self {
-            Self::Function => "functions",
-            Self::Type => "types",
-            Self::Property => "properties",
-        }
-    }
 }
 
 /// Named references to one record, grouped by record kind.
@@ -1372,11 +1409,11 @@ struct References<'a> {
 }
 
 impl<'a> References<'a> {
-    fn groups(&self) -> [(ReferenceKind, &[&'a str]); 3] {
+    fn groups(&self) -> [(RecordKind, &[&'a str]); 3] {
         [
-            (ReferenceKind::Function, &self.functions),
-            (ReferenceKind::Type, &self.types),
-            (ReferenceKind::Property, &self.properties),
+            (RecordKind::Function, &self.functions),
+            (RecordKind::Type, &self.types),
+            (RecordKind::Property, &self.properties),
         ]
     }
 
@@ -1388,10 +1425,10 @@ impl<'a> References<'a> {
         self.len() == 0
     }
 
-    fn link(&self, kind: ReferenceKind, name: &str, namespace: &Namespace, base: &str) -> String {
+    fn link(kind: RecordKind, name: &str, namespace: &Namespace, base: &str) -> String {
         match kind {
-            ReferenceKind::Type => type_link(namespace, base, name),
-            _ => record_link(base, &namespace.name, kind.collection(), name),
+            RecordKind::Type => type_link(namespace, base, name),
+            _ => record_link(base, &namespace.name, kind, name),
         }
     }
 
@@ -1404,7 +1441,7 @@ impl<'a> References<'a> {
                     .into_iter()
                     .find_map(|(kind, names)| names.first().map(|name| (kind, *name)))
                     .expect("a reference must exist when the count is one");
-                format!("Used by {}", self.link(kind, name, namespace, base))
+                format!("Used by {}", Self::link(kind, name, namespace, base))
             }
             _ => {
                 let mut parts = Vec::new();
@@ -1413,11 +1450,15 @@ impl<'a> References<'a> {
                     if names.is_empty() {
                         continue;
                     }
-                    parts.push(count_label(names.len(), kind.singular(), kind.plural()));
+                    parts.push(count_label(
+                        names.len(),
+                        kind.record_name(),
+                        kind.collection(),
+                    ));
                     for name in names {
                         items.push_str(&format!(
                             "<li>{}</li>",
-                            self.link(kind, name, namespace, base)
+                            Self::link(kind, name, namespace, base)
                         ));
                     }
                 }
@@ -1444,7 +1485,7 @@ impl<'a> References<'a> {
                 .map(|name| {
                     format!(
                         "            <li>{}</li>\n",
-                        self.link(kind, name, namespace, base)
+                        Self::link(kind, name, namespace, base)
                     )
                 })
                 .collect();
@@ -1465,28 +1506,32 @@ fn count_label(count: usize, singular: &str, plural: &str) -> String {
     }
 }
 
-fn record_path(base: &str, namespace: &str, collection: &str, name: &str) -> String {
+fn record_path(base: &str, namespace: &str, kind: RecordKind, name: &str) -> String {
     let base = base.trim_end_matches('/');
-    format!("{base}/{namespace}/{collection}/{name}/")
+    format!("{base}/{namespace}/{}/{name}/", kind.collection())
 }
 
-fn record_link(base: &str, namespace: &str, collection: &str, name: &str) -> String {
+fn record_link(base: &str, namespace: &str, kind: RecordKind, name: &str) -> String {
     format!(
         "<a href=\"{}\"><code>{}</code></a>",
-        escape(&record_path(base, namespace, collection, name)),
+        escape(&record_path(base, namespace, kind, name)),
         escape(name)
     )
 }
 
-fn property_link(base: &str, namespace: &str, name: &str) -> String {
-    record_link(base, namespace, "properties", name)
-}
-
 fn type_link(namespace: &Namespace, base: &str, name: &str) -> String {
     if has_type_page(namespace, name) {
-        record_link(base, &namespace.name, "types", name)
+        record_link(base, &namespace.name, RecordKind::Type, name)
     } else {
         format!("<code>{}</code>", escape(name))
+    }
+}
+
+fn implemented_label(implemented: bool) -> &'static str {
+    if implemented {
+        "Implemented"
+    } else {
+        "Not implemented"
     }
 }
 
@@ -1633,6 +1678,8 @@ mod tests {
         assert!(html.contains(r#"href="/owc/js/""#));
         assert!(html.contains("<p>Sidebar</p>"));
         assert!(html.contains(r#"<nav class="site-sidebar""#));
+        assert!(html.contains(r#"class="header-search" action="/owc/search/""#));
+        assert!(html.contains(r#"id="main-content""#));
     }
 
     #[test]
@@ -1643,7 +1690,8 @@ mod tests {
         assert!(html.contains(r#"href="/owc/css/properties/display/""#));
         assert!(html.contains(r#"href="/owc/styles.css""#));
         assert!(html.contains("1 property in dataset version 0.1.0."));
-        assert!(html.contains("data-property=\"display\""));
+        assert!(!html.contains("property-search"));
+        assert!(!html.contains("app.js"));
     }
 
     #[test]
@@ -1887,6 +1935,9 @@ mod tests {
         assert!(!index.contains("&lt;flex&gt;"), "{index}");
         assert!(index.contains("2 value types"), "{index}");
 
+        let home = home_page(&data, &names(&data), "/owc");
+        assert!(home.contains("1 properties and 2 value types."), "{home}");
+
         let property = property_page(&namespace.properties[0], namespace, &names(&data), "/owc");
         assert!(!property.contains("/types/flex/"), "{property}");
         assert!(
@@ -1915,6 +1966,7 @@ mod tests {
             "search/index.html",
             "search-index.json",
             "css/index.html",
+            "css/properties/index.html",
             "css/properties/display/index.html",
             "css/types/index.html",
             "css/types/length/index.html",
@@ -1923,6 +1975,11 @@ mod tests {
             let path: PathBuf = out.join(page);
             assert!(path.is_file(), "missing {}", path.display());
         }
+
+        let overview = std::fs::read_to_string(out.join("css/index.html")).unwrap();
+        assert!(overview.contains(r#"href="/owc/css/properties/""#));
+        assert!(overview.contains(r#"href="/owc/css/types/""#));
+        assert!(overview.contains(r#"href="/owc/css/functions/""#));
 
         std::fs::remove_dir_all(&out).ok();
     }
@@ -1943,6 +2000,7 @@ mod tests {
                 "missing support option {status}: {html}"
             );
         }
+        assert!(html.contains(r#"id="search-reset""#));
         assert!(html.contains(r#"src="/owc/search.js""#));
     }
 
@@ -1950,6 +2008,32 @@ mod tests {
     fn search_index_lists_visible_records_with_rust_labels() {
         let mut data = dataset();
         data.namespaces[0].properties[0].orinium.implemented = Some(true);
+        let extra_type = CssType {
+            name: "case".to_string(),
+            kind: Kind::Type,
+            description: "An internal type.".to_string(),
+            syntax: "<case>".to_string(),
+            values: Vec::new(),
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        let inline_type = CssType {
+            name: "flex".to_string(),
+            kind: Kind::Type,
+            description: "An inline type.".to_string(),
+            syntax: "<flex>".to_string(),
+            values: Vec::new(),
+            specifications: Vec::new(),
+            rev: None,
+            orinium: OriniumSupport::new(SupportStatus::Supported),
+        };
+        data.namespaces[0].types.push(extra_type);
+        data.namespaces[0].types.push(inline_type.clone());
+        data.namespaces[0].properties[0]
+            .inline_types
+            .push(inline_type);
+
         let json = search_index(&data, "/owc").expect("search index must build");
 
         assert!(json.contains(r#""name": "display""#));
@@ -1957,6 +2041,8 @@ mod tests {
         assert!(json.contains(r#""implemented_label": "Implemented""#));
         assert!(json.contains(r#""href": "/owc/css/properties/display/""#));
         assert!(json.contains(r#""kind": "type""#));
+        assert!(json.contains(r#""href": "/owc/css/types/length/""#));
         assert!(!json.contains(r#""name": "case""#));
+        assert!(!json.contains(r#""name": "flex""#));
     }
 }

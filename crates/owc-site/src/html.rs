@@ -127,6 +127,7 @@ mod tests {
             "stylesheet",
             "site_script",
             "home",
+            "search",
             "nav",
             "sidebar",
             "related",

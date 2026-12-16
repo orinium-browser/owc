@@ -72,6 +72,7 @@ fn copies_json_and_writes_pages_for_every_namespace() {
         "data/js/types.json",
         "data/js/functions.json",
         "css/index.html",
+        "css/properties/index.html",
         "css/functions/index.html",
         "js/index.html",
         "js/functions/index.html",
@@ -83,10 +84,25 @@ fn copies_json_and_writes_pages_for_every_namespace() {
     assert!(home.contains(r#"href="/owc/css/""#), "{home}");
     assert!(home.contains(r#"href="/owc/js/""#), "{home}");
 
-    let css_page = fs::read_to_string(out.join("css/index.html")).unwrap();
+    let overview = fs::read_to_string(out.join("css/index.html")).unwrap();
+    assert!(
+        overview.contains(r#"href="/owc/css/properties/""#),
+        "{overview}"
+    );
+    assert!(overview.contains(r#"href="/owc/css/types/""#), "{overview}");
+    assert!(
+        overview.contains(r#"href="/owc/css/functions/""#),
+        "{overview}"
+    );
+
+    let css_page = fs::read_to_string(out.join("css/properties/index.html")).unwrap();
     assert!(css_page.contains(r#"href="/owc/js/""#), "{css_page}");
     assert!(css_page.contains("site-sidebar"), "{css_page}");
     assert!(css_page.contains(r#"href="/owc/css/""#), "{css_page}");
+    assert!(
+        css_page.contains(r#"class="current" aria-current="page" href="/owc/css/properties/""#),
+        "{css_page}"
+    );
 
     fs::remove_dir_all(&root).ok();
 }
