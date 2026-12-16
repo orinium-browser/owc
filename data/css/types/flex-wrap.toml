@@ -1,0 +1,20 @@
+name = "flex-wrap"
+description = "A flex container wrapping keyword, such as `nowrap`, `wrap`, or `wrap-reverse`."
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Flexible Box Layout Module Level 1"
+url = "https://www.w3.org/TR/css-flexbox-1/"
+
+[[values]]
+syntax = "nowrap"
+support = "supported"
+
+[[values]]
+syntax = "wrap"
+support = "supported"
+
+[[values]]
+syntax = "wrap-reverse"
+support = "supported"

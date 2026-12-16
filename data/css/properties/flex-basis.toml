@@ -1,0 +1,33 @@
+name = "flex-basis"
+description = "Sets the initial main size of a flex item."
+categories = ["layout"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Flexible Box Layout Module Level 1"
+url = "https://www.w3.org/TR/css-flexbox-1/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "flex-basis"
+description = "A flex basis keyword, such as `auto` or `content`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "content"
+support = "not-yet"

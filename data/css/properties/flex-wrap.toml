@@ -1,0 +1,11 @@
+name = "flex-wrap"
+description = "Sets whether flex items wrap onto multiple lines."
+categories = ["layout"]
+types = ["flex-wrap"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Flexible Box Layout Module Level 1"
+url = "https://www.w3.org/TR/css-flexbox-1/"
