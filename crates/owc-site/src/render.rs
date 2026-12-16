@@ -67,7 +67,10 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
         .iter()
         .map(|namespace| namespace.name.clone())
         .collect();
-    let mut pages = vec![(PathBuf::from("index.html"), home_page(data, &names, base))];
+    let mut pages = vec![
+        (PathBuf::from("index.html"), home_page(data, &names, base)),
+        (PathBuf::from("search/index.html"), search_page(&names, base)),
+    ];
 
     for namespace in &data.namespaces {
         let root = PathBuf::from(&namespace.name);
@@ -133,6 +136,7 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
 /// The current page, used to mark the active sidebar link.
 enum CurrentPage<'a> {
     Home,
+    Search,
     PropertiesIndex,
     Property(&'a str),
     TypesIndex,
@@ -151,14 +155,20 @@ fn sidebar(
 
     let Some(namespace) = namespace else {
         html.push_str("        <p class=\"sidebar-title\">OWC</p>\n");
-        html.push_str(&sidebar_section(
-            "Overview",
-            &sidebar_item(
+        let overview = [
+            sidebar_item(
                 &link(base, ""),
                 "Home",
                 matches!(current, CurrentPage::Home),
             ),
-        ));
+            sidebar_item(
+                &link(base, "search/"),
+                "Search",
+                matches!(current, CurrentPage::Search),
+            ),
+        ]
+        .concat();
+        html.push_str(&sidebar_section("Overview", &overview));
         let namespaces: String = names
             .iter()
             .map(|name| {
@@ -289,7 +299,7 @@ fn page(
     description: &str,
     body: &str,
 ) -> String {
-    let nav: String = namespaces
+    let mut nav: String = namespaces
         .iter()
         .map(|name| {
             format!(
@@ -299,6 +309,10 @@ fn page(
             )
         })
         .collect();
+    nav.push_str(&format!(
+        "        <a href=\"{}\">Search</a>\n",
+        link(base, "search/")
+    ));
 
     let related = if related.is_empty() {
         String::new()
@@ -408,6 +422,64 @@ pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
         "",
         "OWC — Orinium Web Compatibility",
         "Compatibility data for the Orinium browser engine.",
+        &body,
+    )
+}
+
+/// The site-wide search page. Results load across every namespace and record
+/// kind from the generated JSON.
+pub fn search_page(names: &[String], base: &str) -> String {
+    let body = format!(
+        r#"      <h1>Search</h1>
+      <p class="lede">Search properties, types, and functions across every namespace.</p>
+
+      <form class="search" id="site-search-form" role="search">
+        <label for="site-search">Search records</label>
+        <input id="site-search" type="search" placeholder="for example: float, calc, color" autocomplete="off" spellcheck="false" />
+        <div class="search-filters">
+          <label>Kind
+            <select id="filter-kind">
+              <option value="all">All kinds</option>
+              <option value="property">Property</option>
+              <option value="type">Type</option>
+              <option value="function">Function</option>
+            </select>
+          </label>
+          <label>Implemented
+            <select id="filter-implemented">
+              <option value="all">Any</option>
+              <option value="yes">Implemented</option>
+              <option value="no">Not implemented</option>
+            </select>
+          </label>
+          <label>Support
+            <select id="filter-support">
+              <option value="all">Any status</option>
+              <option value="supported">Supported</option>
+              <option value="partial">Partial</option>
+              <option value="not-yet">Not yet</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+        </div>
+        <p class="search-status" id="search-status" role="status"></p>
+      </form>
+
+      <ul class="property-list" id="search-results"></ul>
+      <p class="empty" id="search-empty" hidden>No record matches these conditions.</p>
+      <script type="module" src="{script}"></script>
+"#,
+        script = link(base, "search.js"),
+    );
+
+    let sidebar = sidebar(None, names, &CurrentPage::Search, base);
+    page(
+        base,
+        names,
+        &sidebar,
+        "",
+        "OWC — Search",
+        "Search properties, types, and functions in the Orinium Web Compatibility dataset.",
         &body,
     )
 }
