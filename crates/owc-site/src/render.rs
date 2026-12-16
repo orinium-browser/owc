@@ -618,7 +618,7 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
     let mut items = String::new();
     let mut count = 0usize;
     for function in &namespace.functions {
-        let users = type_users(namespace, &function.name);
+        let users = function_users(namespace, &function.name);
         let href = link(
             base,
             &format!("{}/functions/{}/", namespace.name, function.name),
@@ -629,14 +629,14 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
             &format!("<code>{}</code>", escape(&function.syntax)),
             &badge(function.orinium.support),
             &function.description,
-            &usage_line(&users, &namespace.name, base),
+            &function_usage_line(&users, namespace, base),
         ));
         count += 1;
     }
 
     let body = format!(
         r#"      <h1>{label} functions</h1>
-      <p class="lede">{count} functions in the dataset. Each function links to the types that use it.</p>
+      <p class="lede">{count} functions in the dataset. Each function links to the records that reference it.</p>
 
       <ul class="property-list">
 {items}      </ul>
@@ -798,7 +798,7 @@ pub fn function_page(
     base: &str,
 ) -> String {
     let label = namespace.name.to_uppercase();
-    let users = type_users(namespace, &function.name);
+    let users = function_users(namespace, &function.name);
 
     let body = format!(
         r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -842,7 +842,7 @@ pub fn function_page(
             &namespace.name,
             base
         ),
-        used_by = used_by_section(&users, &namespace.name, base),
+        used_by = function_used_by_section(&users, namespace, base),
         specifications = specification_links(&function.specifications),
         rev = rev_line(&function.rev),
     );
@@ -1126,6 +1126,195 @@ fn type_users<'a>(namespace: &'a Namespace, name: &str) -> Vec<&'a Property> {
                 || property.values.iter().any(|value| value.value_type == name)
         })
         .collect()
+}
+
+/// Records that reference one function: properties directly, plus types and
+/// functions whose values name it as `name()`.
+struct FunctionUsers<'a> {
+    properties: Vec<&'a Property>,
+    types: Vec<&'a CssType>,
+    functions: Vec<&'a Function>,
+}
+
+impl FunctionUsers<'_> {
+    fn len(&self) -> usize {
+        self.properties.len() + self.types.len() + self.functions.len()
+    }
+
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+fn references_function(values: &[PropertyValue], name: &str) -> bool {
+    values
+        .iter()
+        .any(|value| value.syntax.strip_suffix("()") == Some(name))
+}
+
+fn function_users<'a>(namespace: &'a Namespace, name: &str) -> FunctionUsers<'a> {
+    FunctionUsers {
+        properties: namespace
+            .properties
+            .iter()
+            .filter(|property| {
+                property.types.iter().any(|value| value == name)
+                    || property.values.iter().any(|value| value.value_type == name)
+                    || references_function(&property.values, name)
+            })
+            .collect(),
+        types: namespace
+            .types
+            .iter()
+            .filter(|css_type| references_function(&css_type.values, name))
+            .collect(),
+        functions: namespace
+            .functions
+            .iter()
+            .filter(|function| {
+                function.name != name && references_function(&function.values, name)
+            })
+            .collect(),
+    }
+}
+
+fn function_usage_line(users: &FunctionUsers, namespace: &Namespace, base: &str) -> String {
+    match users.len() {
+        0 => "No record in the dataset references it.".to_string(),
+        1 => {
+            let target = if let Some(function) = users.functions.first() {
+                format!(
+                    "<a href=\"{}\"><code>{}</code></a>",
+                    link(
+                        base,
+                        &format!("{}/functions/{}/", namespace.name, function.name)
+                    ),
+                    escape(&function.name)
+                )
+            } else if let Some(css_type) = users.types.first() {
+                if has_type_page(namespace, &css_type.name) {
+                    format!(
+                        "<a href=\"{}\"><code>{}</code></a>",
+                        link(
+                            base,
+                            &format!("{}/types/{}/", namespace.name, css_type.name)
+                        ),
+                        escape(&css_type.name)
+                    )
+                } else {
+                    format!("<code>{}</code>", escape(&css_type.name))
+                }
+            } else {
+                let property = users.properties[0];
+                format!(
+                    "<a href=\"{}\"><code>{}</code></a>",
+                    link(
+                        base,
+                        &format!("{}/properties/{}/", namespace.name, property.name)
+                    ),
+                    escape(&property.name)
+                )
+            };
+            format!("Used by {target}")
+        }
+        _ => {
+            let mut parts = Vec::new();
+            if !users.functions.is_empty() {
+                parts.push(count_label(users.functions.len(), "function"));
+            }
+            if !users.types.is_empty() {
+                parts.push(count_label(users.types.len(), "type"));
+            }
+            if !users.properties.is_empty() {
+                parts.push(count_label(users.properties.len(), "property"));
+            }
+            format!("Used by {}", parts.join(", "))
+        }
+    }
+}
+
+fn count_label(count: usize, noun: &str) -> String {
+    if count == 1 {
+        format!("1 {noun}")
+    } else {
+        format!("{count} {noun}s")
+    }
+}
+
+fn function_used_by_section(users: &FunctionUsers, namespace: &Namespace, base: &str) -> String {
+    if users.is_empty() {
+        return "          <p class=\"empty\">No record in the dataset references it.</p>\n"
+            .to_string();
+    }
+
+    let mut html = String::new();
+
+    if !users.functions.is_empty() {
+        let items: String = users
+            .functions
+            .iter()
+            .map(|function| {
+                format!(
+                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                    link(
+                        base,
+                        &format!("{}/functions/{}/", namespace.name, function.name)
+                    ),
+                    escape(&function.name)
+                )
+            })
+            .collect();
+        html.push_str(&format!(
+            "          <h3>Functions</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
+        ));
+    }
+
+    if !users.types.is_empty() {
+        let items: String = users
+            .types
+            .iter()
+            .map(|css_type| {
+                let target = if has_type_page(namespace, &css_type.name) {
+                    format!(
+                        "<a href=\"{}\"><code>{}</code></a>",
+                        link(
+                            base,
+                            &format!("{}/types/{}/", namespace.name, css_type.name)
+                        ),
+                        escape(&css_type.name)
+                    )
+                } else {
+                    format!("<code>{}</code>", escape(&css_type.name))
+                };
+                format!("            <li>{target}</li>\n")
+            })
+            .collect();
+        html.push_str(&format!(
+            "          <h3>Types</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
+        ));
+    }
+
+    if !users.properties.is_empty() {
+        let items: String = users
+            .properties
+            .iter()
+            .map(|property| {
+                format!(
+                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
+                    link(
+                        base,
+                        &format!("{}/properties/{}/", namespace.name, property.name)
+                    ),
+                    escape(&property.name)
+                )
+            })
+            .collect();
+        html.push_str(&format!(
+            "          <h3>Properties</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
+        ));
+    }
+
+    html
 }
 
 fn usage_line(users: &[&Property], namespace: &str, base: &str) -> String {
