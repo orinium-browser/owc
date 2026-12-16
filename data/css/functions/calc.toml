@@ -1,0 +1,19 @@
+name = "calc"
+description = "Evaluates a mathematical expression."
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Values and Units Module Level 4"
+url = "https://www.w3.org/TR/css-values-4/"
+
+[[values]]
+syntax = "Length and percentage expressions"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Number and angle expressions"
+support = "supported"
+type = "case"
