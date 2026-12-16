@@ -70,6 +70,7 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
     let mut pages = vec![
         (PathBuf::from("index.html"), home_page(data, &names, base)),
         (PathBuf::from("search/index.html"), search_page(&names, base)),
+        (PathBuf::from("search-index.json"), search_index(data, base)?),
     ];
 
     for namespace in &data.namespaces {
@@ -349,15 +350,15 @@ fn related_types(property: &Property, namespace: &Namespace, base: &str) -> Stri
     let items: String = related
         .iter()
         .map(|name| {
-            let label = format!("<code>{}</code>", escape(name));
-            if has_type_page(namespace, name) {
-                format!(
-                    "          <li><a href=\"{}\">{label}</a></li>\n",
-                    link(base, &format!("{}/types/{}/", namespace.name, name))
-                )
+            let target = if has_type_page(namespace, name) {
+                type_link(namespace, base, name)
             } else {
-                format!("          <li><span class=\"related-text\">{label}</span></li>\n")
-            }
+                format!(
+                    "<span class=\"related-text\"><code>{}</code></span>",
+                    escape(name)
+                )
+            };
+            format!("          <li>{target}</li>\n")
         })
         .collect();
 
@@ -426,9 +427,102 @@ pub fn home_page(data: &SiteData, names: &[String], base: &str) -> String {
     )
 }
 
+/// Builds the search index consumed by `search.js`. Record visibility and
+/// support labels come from the same Rust helpers as the HTML pages.
+fn search_index(data: &SiteData, base: &str) -> Result<String> {
+    let mut records = Vec::new();
+    for namespace in &data.namespaces {
+        for property in &namespace.properties {
+            records.push(search_record(
+                "property",
+                namespace,
+                &property.name,
+                &property.description,
+                property.orinium,
+                base,
+            ));
+        }
+        for css_type in &namespace.types {
+            if !has_type_page(namespace, &css_type.name) {
+                continue;
+            }
+            records.push(search_record(
+                "type",
+                namespace,
+                &css_type.name,
+                &css_type.description,
+                css_type.orinium,
+                base,
+            ));
+        }
+        for function in &namespace.functions {
+            records.push(search_record(
+                "function",
+                namespace,
+                &function.name,
+                &function.description,
+                function.orinium,
+                base,
+            ));
+        }
+    }
+
+    let mut json = serde_json::to_string_pretty(&records)
+        .map_err(|error| Error::Serialize { message: error.to_string() })?;
+    json.push('\n');
+    Ok(json)
+}
+
+fn search_record(
+    kind: &str,
+    namespace: &Namespace,
+    name: &str,
+    description: &str,
+    orinium: OriniumSupport,
+    base: &str,
+) -> serde_json::Value {
+    let collection = match kind {
+        "property" => "properties",
+        "type" => "types",
+        "function" => "functions",
+        _ => kind,
+    };
+    serde_json::json!({
+        "kind": kind,
+        "namespace": namespace.name,
+        "name": name,
+        "description": description,
+        "support": orinium.support.as_str(),
+        "support_label": orinium.support.label(),
+        "implemented": orinium.implemented,
+        "implemented_label": match orinium.implemented {
+            Some(true) => Some("Implemented"),
+            Some(false) => Some("Not implemented"),
+            None => None,
+        },
+        "href": record_path(base, &namespace.name, collection, name),
+    })
+}
+
 /// The site-wide search page. Results load across every namespace and record
-/// kind from the generated JSON.
+/// kind from the generated search index.
 pub fn search_page(names: &[String], base: &str) -> String {
+    let support_options: String = [
+        SupportStatus::Supported,
+        SupportStatus::Partial,
+        SupportStatus::NotYet,
+        SupportStatus::Unknown,
+    ]
+    .iter()
+    .map(|status| {
+        format!(
+            "              <option value=\"{}\">{}</option>\n",
+            status.as_str(),
+            escape(status.label())
+        )
+    })
+    .collect();
+
     let body = format!(
         r#"      <h1>Search</h1>
       <p class="lede">Search properties, types, and functions across every namespace.</p>
@@ -455,11 +549,7 @@ pub fn search_page(names: &[String], base: &str) -> String {
           <label>Support
             <select id="filter-support">
               <option value="all">Any status</option>
-              <option value="supported">Supported</option>
-              <option value="partial">Partial</option>
-              <option value="not-yet">Not yet</option>
-              <option value="unknown">Unknown</option>
-            </select>
+{support_options}            </select>
           </label>
         </div>
         <p class="search-status" id="search-status" role="status"></p>
@@ -469,6 +559,7 @@ pub fn search_page(names: &[String], base: &str) -> String {
       <p class="empty" id="search-empty" hidden>No record matches these conditions.</p>
       <script type="module" src="{script}"></script>
 "#,
+        support_options = support_options,
         script = link(base, "search.js"),
     );
 
@@ -647,18 +738,15 @@ pub fn type_index_page(namespace: &Namespace, names: &[String], base: &str) -> S
         if !has_type_page(namespace, &css_type.name) {
             continue;
         }
-        let users = type_users(namespace, &css_type.name);
-        let href = link(
-            base,
-            &format!("{}/types/{}/", namespace.name, css_type.name),
-        );
+        let users = type_references(namespace, &css_type.name);
+        let href = record_path(base, &namespace.name, "types", &css_type.name);
         items.push_str(&index_item(
             &href,
             "",
             &format!("<code>{}</code>", escape(&css_type.syntax)),
             &badge(css_type.orinium.support),
             &css_type.description,
-            &usage_line(&users, &namespace.name, base),
+            &users.summary_line(namespace, base, TYPE_EMPTY_USAGE),
         ));
         count += 1;
     }
@@ -690,18 +778,15 @@ pub fn function_index_page(namespace: &Namespace, names: &[String], base: &str) 
     let mut items = String::new();
     let mut count = 0usize;
     for function in &namespace.functions {
-        let users = function_users(namespace, &function.name);
-        let href = link(
-            base,
-            &format!("{}/functions/{}/", namespace.name, function.name),
-        );
+        let users = function_references(namespace, &function.name);
+        let href = record_path(base, &namespace.name, "functions", &function.name);
         items.push_str(&index_item(
             &href,
             "",
             &format!("<code>{}</code>", escape(&function.syntax)),
             &badge(function.orinium.support),
             &function.description,
-            &function_usage_line(&users, namespace, base),
+            &users.summary_line(namespace, base, FUNCTION_EMPTY_USAGE),
         ));
         count += 1;
     }
@@ -735,7 +820,7 @@ pub fn type_page(
     base: &str,
 ) -> String {
     let label = namespace.name.to_uppercase();
-    let users = type_users(namespace, &css_type.name);
+    let users = type_references(namespace, &css_type.name);
 
     let body = format!(
         r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -774,7 +859,7 @@ pub fn type_page(
         description = escape(&css_type.description),
         support = support_line(css_type.orinium),
         values = type_values_section(css_type, &namespace.name, base),
-        used_by = used_by_section(&users, &namespace.name, base),
+        used_by = users.section(namespace, base, TYPE_EMPTY_USAGE),
         specifications = specification_links(&css_type.specifications),
         rev = rev_line(&css_type.rev),
     );
@@ -870,7 +955,7 @@ pub fn function_page(
     base: &str,
 ) -> String {
     let label = namespace.name.to_uppercase();
-    let users = function_users(namespace, &function.name);
+    let users = function_references(namespace, &function.name);
 
     let body = format!(
         r#"      <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -914,7 +999,7 @@ pub fn function_page(
             &namespace.name,
             base
         ),
-        used_by = function_used_by_section(&users, namespace, base),
+        used_by = users.section(namespace, base, FUNCTION_EMPTY_USAGE),
         specifications = specification_links(&function.specifications),
         rev = rev_line(&function.rev),
     );
@@ -1000,11 +1085,7 @@ fn longhand_links(property: &Property, namespace: &Namespace, base: &str) -> Str
                 .iter()
                 .find(|other| other.name == *name);
             let target = match longhand {
-                Some(_) => format!(
-                    "<a href=\"{}\"><code>{}</code></a>",
-                    link(base, &format!("{}/properties/{}/", namespace.name, name)),
-                    escape(name)
-                ),
+                Some(_) => property_link(base, &namespace.name, name),
                 None => format!("<code>{}</code>", escape(name)),
             };
             let implemented = longhand
@@ -1023,15 +1104,7 @@ fn type_links(namespace: &Namespace, base: &str, names: &[String]) -> String {
     names
         .iter()
         .map(|name| {
-            if has_type_page(namespace, name) {
-                format!(
-                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
-                    link(base, &format!("{}/types/{}/", namespace.name, name)),
-                    escape(name)
-                )
-            } else {
-                format!("            <li><code>{}</code></li>\n", escape(name))
-            }
+            format!("            <li>{}</li>\n", type_link(namespace, base, name))
         })
         .collect()
 }
@@ -1189,32 +1262,19 @@ fn section(heading: &str, content: &str) -> String {
 
 /// Properties that use a type, either through `types` or through the `type`
 /// of one of their values.
-fn type_users<'a>(namespace: &'a Namespace, name: &str) -> Vec<&'a Property> {
-    namespace
-        .properties
-        .iter()
-        .filter(|property| {
-            property.types.iter().any(|value| value == name)
-                || property.values.iter().any(|value| value.value_type == name)
-        })
-        .collect()
-}
-
-/// Records that reference one function: properties directly, plus types and
-/// functions whose values name it as `name()`.
-struct FunctionUsers<'a> {
-    properties: Vec<&'a Property>,
-    types: Vec<&'a CssType>,
-    functions: Vec<&'a Function>,
-}
-
-impl FunctionUsers<'_> {
-    fn len(&self) -> usize {
-        self.properties.len() + self.types.len() + self.functions.len()
-    }
-
-    fn is_empty(&self) -> bool {
-        self.len() == 0
+fn type_references<'a>(namespace: &'a Namespace, name: &str) -> References<'a> {
+    References {
+        functions: Vec::new(),
+        types: Vec::new(),
+        properties: namespace
+            .properties
+            .iter()
+            .filter(|property| {
+                property.types.iter().any(|value| value == name)
+                    || property.values.iter().any(|value| value.value_type == name)
+            })
+            .map(|property| property.name.as_str())
+            .collect(),
     }
 }
 
@@ -1224,8 +1284,24 @@ fn references_function(values: &[PropertyValue], name: &str) -> bool {
         .any(|value| value.syntax.strip_suffix("()") == Some(name))
 }
 
-fn function_users<'a>(namespace: &'a Namespace, name: &str) -> FunctionUsers<'a> {
-    FunctionUsers {
+/// Records that reference one function: properties directly, plus types and
+/// functions whose values name it as `name()`.
+fn function_references<'a>(namespace: &'a Namespace, name: &str) -> References<'a> {
+    References {
+        functions: namespace
+            .functions
+            .iter()
+            .filter(|function| {
+                function.name != name && references_function(&function.values, name)
+            })
+            .map(|function| function.name.as_str())
+            .collect(),
+        types: namespace
+            .types
+            .iter()
+            .filter(|css_type| references_function(&css_type.values, name))
+            .map(|css_type| css_type.name.as_str())
+            .collect(),
         properties: namespace
             .properties
             .iter()
@@ -1234,117 +1310,142 @@ fn function_users<'a>(namespace: &'a Namespace, name: &str) -> FunctionUsers<'a>
                     || property.values.iter().any(|value| value.value_type == name)
                     || references_function(&property.values, name)
             })
-            .collect(),
-        types: namespace
-            .types
-            .iter()
-            .filter(|css_type| references_function(&css_type.values, name))
-            .collect(),
-        functions: namespace
-            .functions
-            .iter()
-            .filter(|function| {
-                function.name != name && references_function(&function.values, name)
-            })
+            .map(|property| property.name.as_str())
             .collect(),
     }
 }
 
-fn function_usage_line(users: &FunctionUsers, namespace: &Namespace, base: &str) -> String {
-    match users.len() {
-        0 => "No record in the dataset references it.".to_string(),
-        1 => {
-            let target = if let Some(function) = users.functions.first() {
+#[derive(Debug, Clone, Copy)]
+enum ReferenceKind {
+    Function,
+    Type,
+    Property,
+}
+
+impl ReferenceKind {
+    fn collection(self) -> &'static str {
+        match self {
+            Self::Function => "functions",
+            Self::Type => "types",
+            Self::Property => "properties",
+        }
+    }
+
+    fn heading(self) -> &'static str {
+        match self {
+            Self::Function => "Functions",
+            Self::Type => "Types",
+            Self::Property => "Properties",
+        }
+    }
+
+    fn singular(self) -> &'static str {
+        match self {
+            Self::Function => "function",
+            Self::Type => "type",
+            Self::Property => "property",
+        }
+    }
+
+    fn plural(self) -> &'static str {
+        match self {
+            Self::Function => "functions",
+            Self::Type => "types",
+            Self::Property => "properties",
+        }
+    }
+}
+
+/// Named references to one record, grouped by record kind.
+struct References<'a> {
+    functions: Vec<&'a str>,
+    types: Vec<&'a str>,
+    properties: Vec<&'a str>,
+}
+
+impl<'a> References<'a> {
+    fn groups(&self) -> [(ReferenceKind, &[&'a str]); 3] {
+        [
+            (ReferenceKind::Function, &self.functions),
+            (ReferenceKind::Type, &self.types),
+            (ReferenceKind::Property, &self.properties),
+        ]
+    }
+
+    fn len(&self) -> usize {
+        self.functions.len() + self.types.len() + self.properties.len()
+    }
+
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn link(&self, kind: ReferenceKind, name: &str, namespace: &Namespace, base: &str) -> String {
+        match kind {
+            ReferenceKind::Type => type_link(namespace, base, name),
+            _ => record_link(base, &namespace.name, kind.collection(), name),
+        }
+    }
+
+    fn summary_line(&self, namespace: &Namespace, base: &str, empty_message: &str) -> String {
+        match self.len() {
+            0 => empty_message.to_string(),
+            1 => {
+                let (kind, name) = self
+                    .groups()
+                    .into_iter()
+                    .find_map(|(kind, names)| names.first().map(|name| (kind, *name)))
+                    .expect("a reference must exist when the count is one");
+                format!("Used by {}", self.link(kind, name, namespace, base))
+            }
+            _ => {
+                let mut parts = Vec::new();
+                let mut items = String::new();
+                for (kind, names) in self.groups() {
+                    if names.is_empty() {
+                        continue;
+                    }
+                    parts.push(count_label(names.len(), kind.singular(), kind.plural()));
+                    for name in names {
+                        items.push_str(&format!(
+                            "<li>{}</li>",
+                            self.link(kind, name, namespace, base)
+                        ));
+                    }
+                }
                 format!(
-                    "<a href=\"{}\"><code>{}</code></a>",
-                    link(
-                        base,
-                        &format!("{}/functions/{}/", namespace.name, function.name)
-                    ),
-                    escape(&function.name)
+                    "<details class=\"usage-details\"><summary>Used by {}</summary><ul class=\"record-list\">{items}</ul></details>",
+                    parts.join(", ")
                 )
-            } else if let Some(css_type) = users.types.first() {
-                if has_type_page(namespace, &css_type.name) {
+            }
+        }
+    }
+
+    fn section(&self, namespace: &Namespace, base: &str, empty_message: &str) -> String {
+        if self.is_empty() {
+            return format!("          <p class=\"empty\">{empty_message}</p>\n");
+        }
+
+        let mut html = String::new();
+        for (kind, names) in self.groups() {
+            if names.is_empty() {
+                continue;
+            }
+            let items: String = names
+                .iter()
+                .map(|name| {
                     format!(
-                        "<a href=\"{}\"><code>{}</code></a>",
-                        link(
-                            base,
-                            &format!("{}/types/{}/", namespace.name, css_type.name)
-                        ),
-                        escape(&css_type.name)
+                        "            <li>{}</li>\n",
+                        self.link(kind, name, namespace, base)
                     )
-                } else {
-                    format!("<code>{}</code>", escape(&css_type.name))
-                }
-            } else {
-                let property = users.properties[0];
-                format!(
-                    "<a href=\"{}\"><code>{}</code></a>",
-                    link(
-                        base,
-                        &format!("{}/properties/{}/", namespace.name, property.name)
-                    ),
-                    escape(&property.name)
-                )
-            };
-            format!("Used by {target}")
+                })
+                .collect();
+            html.push_str(&format!(
+                "          <h3>{}</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n",
+                kind.heading()
+            ));
         }
-        _ => {
-            let mut parts = Vec::new();
-            let mut items = String::new();
-            if !users.functions.is_empty() {
-                parts.push(count_label(users.functions.len(), "function", "functions"));
-                for function in &users.functions {
-                    items.push_str(&format!(
-                        "<li><a href=\"{}\"><code>{}</code></a></li>",
-                        link(
-                            base,
-                            &format!("{}/functions/{}/", namespace.name, function.name)
-                        ),
-                        escape(&function.name)
-                    ));
-                }
-            }
-            if !users.types.is_empty() {
-                parts.push(count_label(users.types.len(), "type", "types"));
-                for css_type in &users.types {
-                    let target = if has_type_page(namespace, &css_type.name) {
-                        format!(
-                            "<a href=\"{}\"><code>{}</code></a>",
-                            link(
-                                base,
-                                &format!("{}/types/{}/", namespace.name, css_type.name)
-                            ),
-                            escape(&css_type.name)
-                        )
-                    } else {
-                        format!("<code>{}</code>", escape(&css_type.name))
-                    };
-                    items.push_str(&format!("<li>{target}</li>"));
-                }
-            }
-            if !users.properties.is_empty() {
-                parts.push(count_label(
-                    users.properties.len(),
-                    "property",
-                    "properties",
-                ));
-                for property in &users.properties {
-                    items.push_str(&format!(
-                        "<li><a href=\"{}\"><code>{}</code></a></li>",
-                        link(
-                            base,
-                            &format!("{}/properties/{}/", namespace.name, property.name)
-                        ),
-                        escape(&property.name)
-                    ));
-                }
-            }
-            format!(
-                "<details class=\"usage-details\"><summary>Used by {}</summary><ul class=\"record-list\">{items}</ul></details>",
-                parts.join(", ")
-            )
-        }
+        html
     }
 }
 
@@ -1356,128 +1457,33 @@ fn count_label(count: usize, singular: &str, plural: &str) -> String {
     }
 }
 
-fn function_used_by_section(users: &FunctionUsers, namespace: &Namespace, base: &str) -> String {
-    if users.is_empty() {
-        return "          <p class=\"empty\">No record in the dataset references it.</p>\n"
-            .to_string();
-    }
-
-    let mut html = String::new();
-
-    if !users.functions.is_empty() {
-        let items: String = users
-            .functions
-            .iter()
-            .map(|function| {
-                format!(
-                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
-                    link(
-                        base,
-                        &format!("{}/functions/{}/", namespace.name, function.name)
-                    ),
-                    escape(&function.name)
-                )
-            })
-            .collect();
-        html.push_str(&format!(
-            "          <h3>Functions</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
-        ));
-    }
-
-    if !users.types.is_empty() {
-        let items: String = users
-            .types
-            .iter()
-            .map(|css_type| {
-                let target = if has_type_page(namespace, &css_type.name) {
-                    format!(
-                        "<a href=\"{}\"><code>{}</code></a>",
-                        link(
-                            base,
-                            &format!("{}/types/{}/", namespace.name, css_type.name)
-                        ),
-                        escape(&css_type.name)
-                    )
-                } else {
-                    format!("<code>{}</code>", escape(&css_type.name))
-                };
-                format!("            <li>{target}</li>\n")
-            })
-            .collect();
-        html.push_str(&format!(
-            "          <h3>Types</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
-        ));
-    }
-
-    if !users.properties.is_empty() {
-        let items: String = users
-            .properties
-            .iter()
-            .map(|property| {
-                format!(
-                    "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
-                    link(
-                        base,
-                        &format!("{}/properties/{}/", namespace.name, property.name)
-                    ),
-                    escape(&property.name)
-                )
-            })
-            .collect();
-        html.push_str(&format!(
-            "          <h3>Properties</h3>\n          <ul class=\"record-list\">\n{items}          </ul>\n"
-        ));
-    }
-
-    html
+fn record_path(base: &str, namespace: &str, collection: &str, name: &str) -> String {
+    let base = base.trim_end_matches('/');
+    format!("{base}/{namespace}/{collection}/{name}/")
 }
 
-fn usage_line(users: &[&Property], namespace: &str, base: &str) -> String {
-    match users {
-        [] => "No property in the dataset uses it.".to_string(),
-        [only] => format!(
-            "Used by <a href=\"{}\"><code>{}</code></a>",
-            link(base, &format!("{namespace}/properties/{}/", only.name)),
-            escape(&only.name)
-        ),
-        users => {
-            let items: String = users
-                .iter()
-                .map(|property| {
-                    format!(
-                        "<li><a href=\"{}\"><code>{}</code></a></li>",
-                        link(base, &format!("{namespace}/properties/{}/", property.name)),
-                        escape(&property.name)
-                    )
-                })
-                .collect();
-            format!(
-                "<details class=\"usage-details\"><summary>Used by {} properties</summary><ul class=\"record-list\">{items}</ul></details>",
-                users.len()
-            )
-        }
+fn record_link(base: &str, namespace: &str, collection: &str, name: &str) -> String {
+    format!(
+        "<a href=\"{}\"><code>{}</code></a>",
+        escape(&record_path(base, namespace, collection, name)),
+        escape(name)
+    )
+}
+
+fn property_link(base: &str, namespace: &str, name: &str) -> String {
+    record_link(base, namespace, "properties", name)
+}
+
+fn type_link(namespace: &Namespace, base: &str, name: &str) -> String {
+    if has_type_page(namespace, name) {
+        record_link(base, &namespace.name, "types", name)
+    } else {
+        format!("<code>{}</code>", escape(name))
     }
 }
 
-fn used_by_section(users: &[&Property], namespace: &str, base: &str) -> String {
-    if users.is_empty() {
-        return "          <p class=\"empty\">No property in the dataset uses it.</p>\n"
-            .to_string();
-    }
-
-    let items: String = users
-        .iter()
-        .map(|property| {
-            format!(
-                "            <li><a href=\"{}\"><code>{}</code></a></li>\n",
-                link(base, &format!("{namespace}/properties/{}/", property.name)),
-                escape(&property.name)
-            )
-        })
-        .collect();
-
-    format!("          <ul class=\"record-list\">\n{items}          </ul>\n")
-}
+const TYPE_EMPTY_USAGE: &str = "No property in the dataset uses it.";
+const FUNCTION_EMPTY_USAGE: &str = "No record in the dataset references it.";
 
 #[cfg(test)]
 mod tests {
@@ -1898,6 +1904,8 @@ mod tests {
 
         let pages = [
             "index.html",
+            "search/index.html",
+            "search-index.json",
             "css/index.html",
             "css/properties/display/index.html",
             "css/types/index.html",
@@ -1909,5 +1917,38 @@ mod tests {
         }
 
         std::fs::remove_dir_all(&out).ok();
+    }
+
+    #[test]
+    fn search_page_has_controls_filters_and_script() {
+        let data = dataset();
+        let html = search_page(&names(&data), "/owc");
+
+        assert!(html.contains("<h1>Search</h1>"));
+        assert!(html.contains(r#"id="site-search-form""#));
+        assert!(html.contains(r#"id="filter-kind""#));
+        assert!(html.contains(r#"id="filter-implemented""#));
+        assert!(html.contains(r#"id="filter-support""#));
+        for status in ["supported", "partial", "not-yet", "unknown"] {
+            assert!(
+                html.contains(&format!(r#"<option value="{status}">"#)),
+                "missing support option {status}: {html}"
+            );
+        }
+        assert!(html.contains(r#"src="/owc/search.js""#));
+    }
+
+    #[test]
+    fn search_index_lists_visible_records_with_rust_labels() {
+        let mut data = dataset();
+        data.namespaces[0].properties[0].orinium.implemented = Some(true);
+        let json = search_index(&data, "/owc").expect("search index must build");
+
+        assert!(json.contains(r#""name": "display""#));
+        assert!(json.contains(r#""support_label": "Supported""#));
+        assert!(json.contains(r#""implemented_label": "Implemented""#));
+        assert!(json.contains(r#""href": "/owc/css/properties/display/""#));
+        assert!(json.contains(r#""kind": "type""#));
+        assert!(!json.contains(r#""name": "case""#));
     }
 }

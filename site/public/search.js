@@ -1,4 +1,5 @@
 // Site-wide search across every namespace and every record kind.
+// The index, record visibility, and support labels come from Rust.
 const form = document.querySelector('#site-search-form');
 const input = document.querySelector('#site-search');
 const kindSelect = document.querySelector('#filter-kind');
@@ -8,14 +9,8 @@ const status = document.querySelector('#search-status');
 const empty = document.querySelector('#search-empty');
 const list = document.querySelector('#search-results');
 
-const SUPPORT_LABELS = {
-  supported: 'Supported',
-  partial: 'Partial',
-  'not-yet': 'Not yet',
-  unknown: 'Unknown',
-};
-
-async function fetchJson(url) {
+async function loadRecords() {
+  const url = new URL('../search-index.json', document.baseURI);
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`failed to load ${url} (${response.status})`);
@@ -30,78 +25,6 @@ function badge(text, className) {
   return span;
 }
 
-function recordSupport(record) {
-  return record.orinium?.support ?? 'unknown';
-}
-
-async function loadRecords() {
-  const dataRoot = new URL('../data/', document.baseURI);
-  const manifest = await fetchJson(new URL('manifest.json', dataRoot));
-  const namespaces = Object.keys(manifest.namespaces ?? {});
-  const records = [];
-
-  const loaded = await Promise.all(
-    namespaces.map(async (namespace) => {
-      const [properties, types, functions] = await Promise.all([
-        fetchJson(new URL(`${namespace}/properties.json`, dataRoot)),
-        fetchJson(new URL(`${namespace}/types.json`, dataRoot)),
-        fetchJson(new URL(`${namespace}/functions.json`, dataRoot)),
-      ]);
-      return { namespace, properties, types, functions };
-    })
-  );
-
-  for (const { namespace, properties, types, functions } of loaded) {
-    const inlineTypes = new Set();
-    for (const property of properties) {
-      for (const inline of property.inline_types ?? []) {
-        inlineTypes.add(inline.name);
-      }
-    }
-
-    for (const property of properties) {
-      records.push({
-        kind: 'property',
-        namespace,
-        name: property.name,
-        description: property.description ?? '',
-        support: recordSupport(property),
-        implemented: property.orinium?.implemented,
-        href: `../${encodeURIComponent(namespace)}/properties/${encodeURIComponent(property.name)}/`,
-      });
-    }
-
-    for (const cssType of types) {
-      if (cssType.name === 'case' || inlineTypes.has(cssType.name)) {
-        continue;
-      }
-      records.push({
-        kind: 'type',
-        namespace,
-        name: cssType.name,
-        description: cssType.description ?? '',
-        support: recordSupport(cssType),
-        implemented: cssType.orinium?.implemented,
-        href: `../${encodeURIComponent(namespace)}/types/${encodeURIComponent(cssType.name)}/`,
-      });
-    }
-
-    for (const fn of functions) {
-      records.push({
-        kind: 'function',
-        namespace,
-        name: fn.name,
-        description: fn.description ?? '',
-        support: recordSupport(fn),
-        implemented: fn.orinium?.implemented,
-        href: `../${encodeURIComponent(namespace)}/functions/${encodeURIComponent(fn.name)}/`,
-      });
-    }
-  }
-
-  return records;
-}
-
 function createItem(record) {
   const item = document.createElement('li');
 
@@ -113,14 +36,11 @@ function createItem(record) {
   code.textContent = record.name;
   link.append(code);
   heading.append(link, ' ', badge(record.kind));
-  heading.append(' ', badge(SUPPORT_LABELS[record.support] ?? record.support, record.support));
-  if (typeof record.implemented === 'boolean') {
+  heading.append(' ', badge(record.support_label, record.support));
+  if (record.implemented_label) {
     heading.append(
       ' ',
-      badge(
-        record.implemented ? 'Implemented' : 'Not implemented',
-        record.implemented ? 'supported' : 'not-yet'
-      )
+      badge(record.implemented_label, record.implemented ? 'supported' : 'not-yet')
     );
   }
   item.append(heading);

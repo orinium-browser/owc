@@ -37,4 +37,11 @@ pub enum Error {
         /// Parser message.
         message: String,
     },
+
+    /// Generated JSON could not be encoded.
+    #[error("cannot encode JSON: {message}")]
+    Serialize {
+        /// Encoder message.
+        message: String,
+    },
 }
