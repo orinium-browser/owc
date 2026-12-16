@@ -1,6 +1,7 @@
 name = "background"
 description = "Sets all background properties at once."
 categories = ["shorthand"]
+longhands = ["background-color", "background-image", "background-position", "background-size", "background-repeat", "background-origin", "background-clip", "background-attachment"]
 types = ["color", "length", "percentage"]
 support = true
 

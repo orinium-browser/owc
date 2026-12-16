@@ -1,6 +1,7 @@
 name = "padding"
 description = "Sets the padding area on all four sides of an element."
 categories = ["box-model", "shorthand"]
+longhands = ["padding-top", "padding-right", "padding-bottom", "padding-left"]
 types = ["length", "percentage"]
 support = true
 

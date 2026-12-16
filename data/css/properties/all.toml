@@ -1,7 +1,7 @@
 name = "all"
 description = "Resets all properties except unicode-bidi, direction, and custom properties."
 
-categories = ["shorthand"]
+categories = ["cascading"]
 types = []
 support = true
 

@@ -1,6 +1,7 @@
 name = "flex-flow"
 description = "Sets the flex-direction and flex-wrap properties at once."
 categories = ["layout", "shorthand"]
+longhands = ["flex-direction", "flex-wrap"]
 types = ["flex-direction", "flex-wrap"]
 support = true
 

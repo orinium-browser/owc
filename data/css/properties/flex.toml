@@ -1,6 +1,7 @@
 name = "flex"
 description = "Sets the flex grow, shrink, and basis all at once."
 categories = ["layout", "shorthand"]
+longhands = ["flex-grow", "flex-shrink", "flex-basis"]
 types = ["length", "percentage"]
 support = true
 

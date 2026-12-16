@@ -1,6 +1,7 @@
 name = "margin"
 description = "Sets the margin area on all four sides of an element."
 categories = ["box-model", "shorthand"]
+longhands = ["margin-top", "margin-right", "margin-bottom", "margin-left"]
 types = ["length", "percentage"]
 support = true
 

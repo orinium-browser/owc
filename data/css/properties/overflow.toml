@@ -1,6 +1,7 @@
 name = "overflow"
 description = "Sets what happens when content overflows an element's box."
 categories = ["layout", "shorthand"]
+longhands = ["overflow-x", "overflow-y"]
 types = ["overflow"]
 support = true
 
