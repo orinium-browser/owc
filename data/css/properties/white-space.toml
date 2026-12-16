@@ -1,0 +1,69 @@
+name = "white-space"
+description = "Sets how white space inside an element is handled."
+categories = ["text"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Text Module Level 3"
+url = "https://www.w3.org/TR/css-text-3/"
+
+[[values]]
+syntax = "normal"
+support = "supported"
+type = "white-space"
+
+[[values]]
+syntax = "nowrap"
+support = "supported"
+type = "white-space"
+
+[[values]]
+syntax = "pre"
+support = "supported"
+type = "white-space"
+
+[[values]]
+syntax = "pre-wrap"
+support = "supported"
+type = "white-space"
+
+[[values]]
+syntax = "pre-line"
+support = "supported"
+type = "white-space"
+
+[[values]]
+syntax = "break-spaces"
+support = "supported"
+type = "white-space"
+
+[[inline_types]]
+name = "white-space"
+description = "A white space handling keyword, such as `normal`, `nowrap`, or `pre`."
+
+[[inline_types.values]]
+syntax = "normal"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "nowrap"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "pre"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "pre-wrap"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "pre-line"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "break-spaces"
+support = "supported"

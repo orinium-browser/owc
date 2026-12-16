@@ -1,0 +1,32 @@
+name = "gap"
+description = "Sets the gaps between rows and columns."
+categories = ["layout", "shorthand"]
+longhands = ["row-gap", "column-gap"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Alignment Module Level 3"
+url = "https://www.w3.org/TR/css-align-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "Two-value syntax for row-gap and column-gap"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "normal"
+support = "not-yet"
+type = "case"

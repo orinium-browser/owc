@@ -1,0 +1,71 @@
+name = "font-stretch"
+description = "Selects a normal, condensed, or expanded font face."
+categories = ["text"]
+types = ["percentage"]
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "<percentage>"
+support = "not-yet"
+type = "percentage"
+
+[[values]]
+syntax = "normal"
+support = "not-yet"
+type = "font-stretch"
+
+[[values]]
+syntax = "condensed"
+support = "not-yet"
+type = "font-stretch"
+
+[[values]]
+syntax = "expanded"
+support = "not-yet"
+type = "font-stretch"
+
+[[inline_types]]
+name = "font-stretch"
+description = "A font stretch keyword, such as `normal`, `condensed`, or `expanded`."
+
+[[inline_types.values]]
+syntax = "ultra-condensed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "extra-condensed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "condensed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "semi-condensed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "normal"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "semi-expanded"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "expanded"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "extra-expanded"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "ultra-expanded"
+support = "not-yet"

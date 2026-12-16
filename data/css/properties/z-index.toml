@@ -1,0 +1,29 @@
+name = "z-index"
+description = "Sets the stack order of a positioned element."
+categories = ["layout"]
+types = ["number"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "Cascading Style Sheets Level 2 Revision 1 (CSS 2.1) Specification"
+url = "https://www.w3.org/TR/CSS2/visuren.html#z-index"
+
+[[values]]
+syntax = "auto"
+support = "supported"
+type = "z-index"
+
+[[values]]
+syntax = "<integer>"
+support = "supported"
+type = "number"
+
+[[inline_types]]
+name = "z-index"
+description = "An automatic stack order keyword, `auto`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"

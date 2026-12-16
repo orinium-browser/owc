@@ -1,0 +1,52 @@
+name = "font-family"
+description = "Sets a prioritized list of font family names."
+categories = ["text"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "<family-name>"
+support = "supported"
+type = "font-family"
+
+[[inline_types]]
+name = "font-family"
+description = "A font family name or generic family, such as `sans-serif` or `\"Noto Sans\"`."
+
+[[inline_types.values]]
+syntax = "<family-name>"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "serif"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "sans-serif"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "monospace"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "cursive"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "fantasy"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "system-ui"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "Multiple comma-separated families"
+support = "supported"

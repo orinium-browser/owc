@@ -1,0 +1,42 @@
+name = "font-variant"
+description = "Sets font variant features such as small caps and ligatures."
+categories = ["text"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "normal"
+support = "not-yet"
+type = "font-variant"
+
+[[values]]
+syntax = "small-caps"
+support = "not-yet"
+type = "font-variant"
+
+[[values]]
+syntax = "all-small-caps"
+support = "not-yet"
+type = "font-variant"
+
+[[inline_types]]
+name = "font-variant"
+description = "A font variant keyword, such as `normal` or `small-caps`."
+
+[[inline_types.values]]
+syntax = "normal"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "small-caps"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "all-small-caps"
+support = "not-yet"

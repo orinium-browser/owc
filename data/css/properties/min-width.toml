@@ -1,0 +1,45 @@
+name = "min-width"
+description = "Sets the minimum width of an element."
+categories = ["box-model"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 3"
+url = "https://www.w3.org/TR/css-sizing-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "min-width"
+description = "A minimum width keyword, such as `auto`, `min-content`, or `max-content`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "max-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "fit-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "stretch"
+support = "not-yet"

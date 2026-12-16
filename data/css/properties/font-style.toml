@@ -1,0 +1,51 @@
+name = "font-style"
+description = "Sets whether a font is displayed in a normal, italic, or oblique style."
+categories = ["text"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "normal"
+support = "supported"
+type = "font-style"
+
+[[values]]
+syntax = "italic"
+support = "supported"
+type = "font-style"
+
+[[values]]
+syntax = "oblique"
+support = "supported"
+type = "font-style"
+
+[[values]]
+syntax = "oblique <angle>"
+support = "not-yet"
+type = "font-style"
+
+[[inline_types]]
+name = "font-style"
+description = "A font style keyword, such as `normal`, `italic`, or `oblique`."
+
+[[inline_types.values]]
+syntax = "normal"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "italic"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "oblique"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "oblique <angle>"
+support = "not-yet"

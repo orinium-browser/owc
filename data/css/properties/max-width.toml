@@ -1,0 +1,45 @@
+name = "max-width"
+description = "Sets the maximum width of an element."
+categories = ["box-model"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 3"
+url = "https://www.w3.org/TR/css-sizing-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "max-width"
+description = "A maximum width keyword, such as `none`, `min-content`, or `max-content`."
+
+[[inline_types.values]]
+syntax = "none"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "max-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "fit-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "stretch"
+support = "not-yet"

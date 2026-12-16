@@ -1,0 +1,56 @@
+name = "font-weight"
+description = "Sets the weight or boldness of the font."
+categories = ["text"]
+types = ["number"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "<number>"
+support = "supported"
+type = "number"
+
+[[values]]
+syntax = "normal"
+support = "supported"
+type = "font-weight"
+
+[[values]]
+syntax = "bold"
+support = "supported"
+type = "font-weight"
+
+[[values]]
+syntax = "bolder"
+support = "not-yet"
+type = "font-weight"
+
+[[values]]
+syntax = "lighter"
+support = "not-yet"
+type = "font-weight"
+
+[[inline_types]]
+name = "font-weight"
+description = "A font weight keyword, such as `normal`, `bold`, `bolder`, or `lighter`."
+
+[[inline_types.values]]
+syntax = "normal"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "bold"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "bolder"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "lighter"
+support = "not-yet"

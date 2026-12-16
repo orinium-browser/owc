@@ -1,0 +1,60 @@
+name = "object-fit"
+description = "Sets how the content of a replaced element is resized to fit its box."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Images Module Level 3"
+url = "https://www.w3.org/TR/css-images-3/"
+
+[[values]]
+syntax = "fill"
+support = "supported"
+type = "object-fit"
+
+[[values]]
+syntax = "contain"
+support = "supported"
+type = "object-fit"
+
+[[values]]
+syntax = "cover"
+support = "supported"
+type = "object-fit"
+
+[[values]]
+syntax = "none"
+support = "supported"
+type = "object-fit"
+
+[[values]]
+syntax = "scale-down"
+support = "supported"
+type = "object-fit"
+
+[[inline_types]]
+name = "object-fit"
+description = "An object fitting keyword, such as `fill`, `contain`, or `cover`."
+
+[[inline_types.values]]
+syntax = "fill"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "contain"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "cover"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "scale-down"
+support = "supported"

@@ -1,0 +1,33 @@
+name = "box-sizing"
+description = "Sets how the width and height of an element are calculated."
+categories = ["box-model"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Sizing Module Level 3"
+url = "https://www.w3.org/TR/css-sizing-3/"
+
+[[values]]
+syntax = "content-box"
+support = "supported"
+type = "box-sizing"
+
+[[values]]
+syntax = "border-box"
+support = "supported"
+type = "box-sizing"
+
+[[inline_types]]
+name = "box-sizing"
+description = "A box sizing keyword, such as `content-box` or `border-box`."
+
+[[inline_types.values]]
+syntax = "content-box"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "border-box"
+support = "supported"

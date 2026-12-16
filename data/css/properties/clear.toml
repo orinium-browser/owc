@@ -1,0 +1,73 @@
+name = "clear"
+description = "Sets whether an element must be moved below preceding floated elements."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "Cascading Style Sheets Level 2 Revision 1 (CSS 2.1) Specification"
+url = "https://www.w3.org/TR/CSS2/visuren.html#flow-control"
+
+[[specifications]]
+name = "CSS Logical Properties and Values Level 1"
+url = "https://www.w3.org/TR/css-logical-1/"
+
+[[values]]
+syntax = "left"
+support = "supported"
+type = "clear"
+
+[[values]]
+syntax = "right"
+support = "supported"
+type = "clear"
+
+[[values]]
+syntax = "both"
+support = "supported"
+type = "clear"
+
+[[values]]
+syntax = "none"
+support = "supported"
+type = "clear"
+
+[[values]]
+syntax = "inline-start"
+support = "not-yet"
+type = "clear"
+
+[[values]]
+syntax = "inline-end"
+support = "not-yet"
+type = "clear"
+
+[[inline_types]]
+name = "clear"
+description = "A clear keyword, such as `left`, `right`, `both`, or `none`."
+
+[[inline_types.values]]
+syntax = "left"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "right"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "both"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "inline-start"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "inline-end"
+support = "not-yet"

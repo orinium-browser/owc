@@ -1,0 +1,42 @@
+name = "visibility"
+description = "Sets whether an element is visible."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "Cascading Style Sheets Level 2 Revision 1 (CSS 2.1) Specification"
+url = "https://www.w3.org/TR/CSS2/visufx.html#visibility"
+
+[[values]]
+syntax = "visible"
+support = "supported"
+type = "visibility"
+
+[[values]]
+syntax = "hidden"
+support = "supported"
+type = "visibility"
+
+[[values]]
+syntax = "collapse"
+support = "supported"
+type = "visibility"
+
+[[inline_types]]
+name = "visibility"
+description = "A visibility keyword, such as `visible`, `hidden`, or `collapse`."
+
+[[inline_types.values]]
+syntax = "visible"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "hidden"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "collapse"
+support = "supported"

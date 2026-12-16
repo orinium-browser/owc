@@ -1,0 +1,65 @@
+name = "font-size"
+description = "Sets the size of the font."
+categories = ["text"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "font-size"
+description = "A font size keyword, such as `small`, `medium`, `large`, `smaller`, or `larger`."
+
+[[inline_types.values]]
+syntax = "xx-small"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "x-small"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "small"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "medium"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "large"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "x-large"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "xx-large"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "xxx-large"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "smaller"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "larger"
+support = "supported"

@@ -1,0 +1,28 @@
+name = "font"
+description = "Sets font style, weight, size, line height, and family all at once."
+categories = ["text", "shorthand"]
+longhands = ["font-style", "font-variant", "font-weight", "font-stretch", "font-size", "line-height", "font-family"]
+types = ["length", "percentage", "number"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Fonts Module Level 4"
+url = "https://www.w3.org/TR/css-fonts-4/"
+
+[[values]]
+syntax = "Font style, weight, size, line height, and family"
+support = "partial"
+reason = "Only font-style keywords, numeric and keyword weights, length sizes, optional line height, and family names are supported."
+type = "case"
+
+[[values]]
+syntax = "Font size keywords"
+support = "not-yet"
+type = "case"
+
+[[values]]
+syntax = "font-variant and font-stretch values"
+support = "not-yet"
+type = "case"

@@ -1,0 +1,21 @@
+name = "opacity"
+description = "Sets the opacity of an element."
+categories = ["color"]
+types = ["number", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Color Module Level 4"
+url = "https://www.w3.org/TR/css-color-4/"
+
+[[values]]
+syntax = "<number>"
+support = "supported"
+type = "number"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
