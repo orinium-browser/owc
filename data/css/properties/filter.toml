@@ -1,0 +1,123 @@
+name = "filter"
+description = "Applies graphical effects such as blurring or color shifting to an element."
+categories = ["effects"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "Filter Effects Module Level 1"
+url = "https://www.w3.org/TR/filter-effects-1/"
+
+[[values]]
+syntax = "none"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "blur()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "brightness()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "contrast()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "drop-shadow()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "grayscale()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "hue-rotate()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "invert()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "opacity()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "saturate()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "sepia()"
+support = "not-yet"
+type = "filter"
+
+[[values]]
+syntax = "url()"
+support = "not-yet"
+type = "filter"
+
+[[inline_types]]
+name = "filter"
+description = "A filter function or a list of filter functions."
+
+[[inline_types.values]]
+syntax = "none"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "blur()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "brightness()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "contrast()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "drop-shadow()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "grayscale()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "hue-rotate()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "invert()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "opacity()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "saturate()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "sepia()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "url()"
+support = "not-yet"

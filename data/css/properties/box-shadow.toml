@@ -1,0 +1,42 @@
+name = "box-shadow"
+description = "Attaches one or more drop shadows to an element's box."
+categories = ["effects"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "none"
+support = "not-yet"
+type = "box-shadow"
+
+[[values]]
+syntax = "<shadow>"
+support = "not-yet"
+type = "box-shadow"
+
+[[values]]
+syntax = "Multiple comma-separated shadows"
+support = "not-yet"
+type = "box-shadow"
+
+[[inline_types]]
+name = "box-shadow"
+description = "A box shadow value, such as `none` or offsets with color and blur."
+
+[[inline_types.values]]
+syntax = "none"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "<shadow>"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "Multiple comma-separated shadows"
+support = "not-yet"

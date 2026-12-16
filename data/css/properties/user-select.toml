@@ -1,0 +1,60 @@
+name = "user-select"
+description = "Controls whether the user can select text."
+categories = ["layout"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Basic User Interface Module Level 4"
+url = "https://www.w3.org/TR/css-ui-4/"
+
+[[values]]
+syntax = "auto"
+support = "not-yet"
+type = "user-select"
+
+[[values]]
+syntax = "text"
+support = "not-yet"
+type = "user-select"
+
+[[values]]
+syntax = "none"
+support = "not-yet"
+type = "user-select"
+
+[[values]]
+syntax = "contain"
+support = "not-yet"
+type = "user-select"
+
+[[values]]
+syntax = "all"
+support = "not-yet"
+type = "user-select"
+
+[[inline_types]]
+name = "user-select"
+description = "A text selection keyword, such as `auto`, `text`, `none`, `contain`, or `all`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "text"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "none"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "contain"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "all"
+support = "not-yet"
