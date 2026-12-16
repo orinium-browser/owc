@@ -632,7 +632,10 @@ fn normalize_record(document: &mut toml::Value, kind: Kind) -> std::result::Resu
         }
         Kind::Type => {
             if support.is_some() {
-                return Err("support: type files must not set this field; support is derived from values".to_string());
+                return Err(
+                    "support: type files must not set this field; support is derived from values"
+                        .to_string(),
+                );
             }
         }
     }
@@ -709,8 +712,10 @@ fn bool_fallback(implemented: Option<bool>) -> SupportStatus {
 }
 
 fn derive_property_support(property: &mut Property) {
-    property.orinium.support =
-        derive_support_from_values(&property.values, bool_fallback(property.orinium.implemented));
+    property.orinium.support = derive_support_from_values(
+        &property.values,
+        bool_fallback(property.orinium.implemented),
+    );
     for css_type in &mut property.inline_types {
         css_type.orinium.support =
             derive_support_from_values(&css_type.values, SupportStatus::Unknown);
@@ -722,8 +727,10 @@ fn derive_type_support(css_type: &mut CssType) {
 }
 
 fn derive_function_support(function: &mut Function) {
-    function.orinium.support =
-        derive_support_from_values(&function.values, bool_fallback(function.orinium.implemented));
+    function.orinium.support = derive_support_from_values(
+        &function.values,
+        bool_fallback(function.orinium.implemented),
+    );
 }
 
 /// Add values that a property's associated types define but the property does
@@ -872,9 +879,7 @@ fn check_property(
         );
     }
     if !is_shorthand && !property.longhands.is_empty() {
-        problems.push(
-            "longhands: only allowed when categories contains \"shorthand\"".to_string(),
-        );
+        problems.push("longhands: only allowed when categories contains \"shorthand\"".to_string());
     }
     let mut longhands = BTreeSet::new();
     for (index, longhand) in property.longhands.iter().enumerate() {

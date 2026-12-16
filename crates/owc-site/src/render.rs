@@ -69,8 +69,14 @@ pub fn write_pages(data: &SiteData, base: &str, out: &Path) -> Result<()> {
         .collect();
     let mut pages = vec![
         (PathBuf::from("index.html"), home_page(data, &names, base)),
-        (PathBuf::from("search/index.html"), search_page(&names, base)),
-        (PathBuf::from("search-index.json"), search_index(data, base)?),
+        (
+            PathBuf::from("search/index.html"),
+            search_page(&names, base),
+        ),
+        (
+            PathBuf::from("search-index.json"),
+            search_index(data, base)?,
+        ),
     ];
 
     for namespace in &data.namespaces {
@@ -467,8 +473,9 @@ fn search_index(data: &SiteData, base: &str) -> Result<String> {
         }
     }
 
-    let mut json = serde_json::to_string_pretty(&records)
-        .map_err(|error| Error::Serialize { message: error.to_string() })?;
+    let mut json = serde_json::to_string_pretty(&records).map_err(|error| Error::Serialize {
+        message: error.to_string(),
+    })?;
     json.push('\n');
     Ok(json)
 }
@@ -1104,7 +1111,10 @@ fn type_links(namespace: &Namespace, base: &str, names: &[String]) -> String {
     names
         .iter()
         .map(|name| {
-            format!("            <li>{}</li>\n", type_link(namespace, base, name))
+            format!(
+                "            <li>{}</li>\n",
+                type_link(namespace, base, name)
+            )
         })
         .collect()
 }
@@ -1291,9 +1301,7 @@ fn function_references<'a>(namespace: &'a Namespace, name: &str) -> References<'
         functions: namespace
             .functions
             .iter()
-            .filter(|function| {
-                function.name != name && references_function(&function.values, name)
-            })
+            .filter(|function| function.name != name && references_function(&function.values, name))
             .map(|function| function.name.as_str())
             .collect(),
         types: namespace
