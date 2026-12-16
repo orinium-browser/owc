@@ -1,0 +1,13 @@
+{
+  "dataset_name": "Orinium Web Compatibility",
+  "dataset_version": "0.1.0",
+  "schema_version": "0.1.0",
+  "format_version": 1,
+  "namespaces": {
+    "css": {
+      "property_count": 105,
+      "type_count": 82,
+      "function_count": 33
+    }
+  }
+}

@@ -1,0 +1,1064 @@
+[
+  {
+    "name": "abs",
+    "kind": "function",
+    "description": "Returns the absolute value of its argument.",
+    "syntax": "abs()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "acos",
+    "kind": "function",
+    "description": "Returns the arccosine of a number as an angle.",
+    "syntax": "acos()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "asin",
+    "kind": "function",
+    "description": "Returns the arcsine of a number as an angle.",
+    "syntax": "asin()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "atan",
+    "kind": "function",
+    "description": "Returns the arctangent of a number as an angle.",
+    "syntax": "atan()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "atan2",
+    "kind": "function",
+    "description": "Returns the angle between the positive x-axis and a point.",
+    "syntax": "atan2()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "calc",
+    "kind": "function",
+    "description": "Evaluates a mathematical expression.",
+    "syntax": "calc()",
+    "values": [
+      {
+        "syntax": "Length and percentage expressions",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Number and angle expressions",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "min()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "max()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "clamp()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "round()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "sin()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "cos()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "tan()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "asin()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "acos()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "atan()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "atan2()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "pow()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "sqrt()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "hypot()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "log()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "exp()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "abs()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "sign()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "mod()",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "rem()",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "clamp",
+    "kind": "function",
+    "description": "Clamps a value between a minimum and a maximum.",
+    "syntax": "clamp()",
+    "values": [
+      {
+        "syntax": "Length and percentage arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Number and angle arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "color",
+    "kind": "function",
+    "description": "Defines a color in a given color space.",
+    "syntax": "color()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "not-yet",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative color syntax",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "not-yet",
+      "implemented": false
+    }
+  },
+  {
+    "name": "color-mix",
+    "kind": "function",
+    "description": "Mixes two or more colors in a given color space.",
+    "syntax": "color-mix()",
+    "values": [
+      {
+        "syntax": "srgb color space",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "lch color space",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Other color spaces",
+        "support": "partial",
+        "reason": "Falls back to srgb interpolation.",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "partial",
+      "implemented": true
+    }
+  },
+  {
+    "name": "cos",
+    "kind": "function",
+    "description": "Returns the cosine of an angle or number.",
+    "syntax": "cos()",
+    "values": [
+      {
+        "syntax": "Angle or number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "exp",
+    "kind": "function",
+    "description": "Returns the exponential of a number.",
+    "syntax": "exp()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "hsl",
+    "kind": "function",
+    "description": "Defines a color by hue, saturation, and lightness.",
+    "syntax": "hsl()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Space-separated hsl() parameters",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative HSL colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "partial",
+      "implemented": true
+    }
+  },
+  {
+    "name": "hsla",
+    "kind": "function",
+    "description": "Defines a color by hue, saturation, and lightness. Legacy alias of `hsl()`.",
+    "syntax": "hsla()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Space-separated hsla() parameters",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "hwb",
+    "kind": "function",
+    "description": "Defines a color by hue, whiteness, and blackness.",
+    "syntax": "hwb()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative HWB colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "partial",
+      "implemented": true
+    }
+  },
+  {
+    "name": "hypot",
+    "kind": "function",
+    "description": "Returns the square root of the sum of squares of its arguments.",
+    "syntax": "hypot()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "lab",
+    "kind": "function",
+    "description": "Defines a color in the CIE L*a*b* color space.",
+    "syntax": "lab()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative Lab colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "partial",
+      "implemented": true
+    }
+  },
+  {
+    "name": "lch",
+    "kind": "function",
+    "description": "Defines a color in the CIE LCH color space.",
+    "syntax": "lch()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "not-yet",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative LCH colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "not-yet",
+      "implemented": false
+    }
+  },
+  {
+    "name": "light-dark",
+    "kind": "function",
+    "description": "Selects one of two colors based on the used color scheme.",
+    "syntax": "light-dark()",
+    "values": [],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "log",
+    "kind": "function",
+    "description": "Returns the logarithm of a number with an optional base.",
+    "syntax": "log()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "max",
+    "kind": "function",
+    "description": "Returns the largest of its arguments.",
+    "syntax": "max()",
+    "values": [
+      {
+        "syntax": "Length and percentage arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Number and angle arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "min",
+    "kind": "function",
+    "description": "Returns the smallest of its arguments.",
+    "syntax": "min()",
+    "values": [
+      {
+        "syntax": "Length and percentage arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Number and angle arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "mod",
+    "kind": "function",
+    "description": "Returns the remainder with the sign of the divisor.",
+    "syntax": "mod()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "oklab",
+    "kind": "function",
+    "description": "Defines a color in the OKLab color space.",
+    "syntax": "oklab()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "not-yet",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative OKLab colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "not-yet",
+      "implemented": false
+    }
+  },
+  {
+    "name": "oklch",
+    "kind": "function",
+    "description": "Defines a color in the OKLCH color space.",
+    "syntax": "oklch()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "not-yet",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative OKLCH colors",
+        "support": "not-yet",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "not-yet",
+      "implemented": false
+    }
+  },
+  {
+    "name": "pow",
+    "kind": "function",
+    "description": "Raises a number to a power.",
+    "syntax": "pow()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "rem",
+    "kind": "function",
+    "description": "Returns the remainder with the sign of the dividend.",
+    "syntax": "rem()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "rgb",
+    "kind": "function",
+    "description": "Defines a color in the sRGB color space.",
+    "syntax": "rgb()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Space-separated rgb() parameters",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Relative RGB colors",
+        "support": "not-yet",
+        "type": "case"
+      },
+      {
+        "syntax": "Mix <percentage> and <number> in parameters",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "partial",
+      "implemented": true
+    }
+  },
+  {
+    "name": "rgba",
+    "kind": "function",
+    "description": "Defines a color in the sRGB color space. Legacy alias of `rgb()`.",
+    "syntax": "rgba()",
+    "values": [
+      {
+        "syntax": "Alpha parameter",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Space-separated rgba() parameters",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Color Module Level 4",
+        "url": "https://www.w3.org/TR/css-color-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "round",
+    "kind": "function",
+    "description": "Rounds a value to a step using a rounding strategy.",
+    "syntax": "round()",
+    "values": [
+      {
+        "syntax": "nearest",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "up",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "down",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "to-zero",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Number and length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "sign",
+    "kind": "function",
+    "description": "Returns the sign of its argument.",
+    "syntax": "sign()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Angle arguments",
+        "support": "supported",
+        "type": "case"
+      },
+      {
+        "syntax": "Length arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "sin",
+    "kind": "function",
+    "description": "Returns the sine of an angle or number.",
+    "syntax": "sin()",
+    "values": [
+      {
+        "syntax": "Angle or number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "sqrt",
+    "kind": "function",
+    "description": "Returns the square root of a number.",
+    "syntax": "sqrt()",
+    "values": [
+      {
+        "syntax": "Number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  },
+  {
+    "name": "tan",
+    "kind": "function",
+    "description": "Returns the tangent of an angle or number.",
+    "syntax": "tan()",
+    "values": [
+      {
+        "syntax": "Angle or number arguments",
+        "support": "supported",
+        "type": "case"
+      }
+    ],
+    "specifications": [
+      {
+        "name": "CSS Values and Units Module Level 4",
+        "url": "https://www.w3.org/TR/css-values-4/"
+      }
+    ],
+    "rev": "4afaba6afb5bf7747e63fd444cdd20b149e8aef3",
+    "orinium": {
+      "support": "supported",
+      "implemented": true
+    }
+  }
+]
