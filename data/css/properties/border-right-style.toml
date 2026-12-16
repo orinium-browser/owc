@@ -1,0 +1,55 @@
+name = "border-right-style"
+description = "Sets the line style of the right border of an element."
+categories = ["border"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[inline_types]]
+name = "border-right-style"
+description = "A border style keyword, such as `solid`, `dashed`, or `none`."
+
+[[inline_types.values]]
+syntax = "none"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "hidden"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "dotted"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "dashed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "solid"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "double"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "groove"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "ridge"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "inset"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "outset"
+support = "not-yet"

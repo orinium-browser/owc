@@ -1,0 +1,59 @@
+name = "background-image"
+description = "Sets one or more background images on an element."
+categories = ["background"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[inline_types]]
+name = "background-image"
+description = "A background image value, such as `none`, `url()`, or a gradient."
+
+[[inline_types.values]]
+syntax = "none"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "url()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "linear-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeating-linear-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "radial-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeating-radial-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "conic-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeating-conic-gradient()"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "image-set()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "cross-fade()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "element()"
+support = "not-yet"

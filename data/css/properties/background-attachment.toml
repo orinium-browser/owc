@@ -1,0 +1,27 @@
+name = "background-attachment"
+description = "Sets whether a background image scrolls with the element's content."
+categories = ["background"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[inline_types]]
+name = "background-attachment"
+description = "A background attachment keyword, such as `scroll`, `fixed`, or `local`."
+
+[[inline_types.values]]
+syntax = "scroll"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "fixed"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "local"
+support = "not-yet"

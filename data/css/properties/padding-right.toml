@@ -1,0 +1,21 @@
+name = "padding-right"
+description = "Sets the right padding of an element."
+categories = ["box-model"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Box Model Module Level 3"
+url = "https://www.w3.org/TR/css-box-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"

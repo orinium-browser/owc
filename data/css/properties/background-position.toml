@@ -1,0 +1,50 @@
+name = "background-position"
+description = "Sets the initial position for each background image."
+categories = ["background"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "One to four keywords or offsets"
+support = "supported"
+type = "case"
+
+[[inline_types]]
+name = "background-position"
+description = "A background position keyword, such as `left`, `right`, `top`, `bottom`, or `center`."
+
+[[inline_types.values]]
+syntax = "left"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "right"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "top"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "bottom"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "center"
+support = "supported"

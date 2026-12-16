@@ -1,0 +1,21 @@
+name = "grid-template-areas"
+description = "Defines a grid template by referencing the names of the grid areas."
+categories = ["layout"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Grid Layout Module Level 1"
+url = "https://www.w3.org/TR/css-grid-1/"
+
+[[values]]
+syntax = "none"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Area strings for named grid areas"
+support = "supported"
+type = "case"

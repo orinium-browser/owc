@@ -1,0 +1,32 @@
+name = "grid-template-rows"
+description = "Defines the line names and track sizing functions of the grid rows."
+categories = ["layout"]
+types = ["length", "percentage", "grid-track"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Grid Layout Module Level 1"
+url = "https://www.w3.org/TR/css-grid-1/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[values]]
+syntax = "none"
+support = "supported"
+type = "case"
+
+[[values]]
+syntax = "Line names in track lists"
+support = "partial"
+reason = "Line names are dropped and do not affect placement."
+type = "case"

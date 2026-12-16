@@ -1,0 +1,16 @@
+name = "border-bottom-width"
+description = "Sets the width of the bottom border of an element."
+categories = ["border"]
+types = ["length", "border-width"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"

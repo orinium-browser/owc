@@ -1,0 +1,37 @@
+name = "background-size"
+description = "Sets the size of the element's background image."
+categories = ["background"]
+types = ["length", "percentage"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "<length>"
+support = "supported"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "supported"
+type = "percentage"
+
+[[inline_types]]
+name = "background-size"
+description = "A background size keyword, such as `auto`, `cover`, or `contain`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "cover"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "contain"
+support = "supported"

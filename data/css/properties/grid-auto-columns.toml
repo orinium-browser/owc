@@ -1,0 +1,53 @@
+name = "grid-auto-columns"
+description = "Specifies the size of implicitly created grid columns."
+categories = ["layout"]
+types = ["length", "percentage"]
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Grid Layout Module Level 1"
+url = "https://www.w3.org/TR/css-grid-1/"
+
+[[values]]
+syntax = "<length>"
+support = "not-yet"
+type = "length"
+
+[[values]]
+syntax = "<percentage>"
+support = "not-yet"
+type = "percentage"
+
+[[inline_types]]
+name = "grid-auto-columns"
+description = "A track size for implicitly created grid columns, such as `auto` or `1fr`."
+
+[[inline_types.values]]
+syntax = "auto"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "min-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "max-content"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "fit-content()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "minmax()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "repeat()"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "<flex>"
+support = "not-yet"

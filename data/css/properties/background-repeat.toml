@@ -1,0 +1,45 @@
+name = "background-repeat"
+description = "Sets how background images are repeated."
+categories = ["background"]
+types = []
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[values]]
+syntax = "Two-value syntax"
+support = "partial"
+reason = "Only the first keyword is applied."
+type = "case"
+
+[[inline_types]]
+name = "background-repeat"
+description = "A background repeat keyword, such as `repeat` or `no-repeat`."
+
+[[inline_types.values]]
+syntax = "repeat"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeat-x"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "repeat-y"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "no-repeat"
+support = "supported"
+
+[[inline_types.values]]
+syntax = "space"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "round"
+support = "not-yet"

@@ -1,0 +1,27 @@
+name = "grid-auto-flow"
+description = "Controls how the grid auto-placement algorithm places items."
+categories = ["layout"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Grid Layout Module Level 1"
+url = "https://www.w3.org/TR/css-grid-1/"
+
+[[inline_types]]
+name = "grid-auto-flow"
+description = "An auto-placement keyword, such as `row`, `column`, or `dense`."
+
+[[inline_types.values]]
+syntax = "row"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "column"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "dense"
+support = "not-yet"

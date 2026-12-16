@@ -1,0 +1,27 @@
+name = "background-clip"
+description = "Sets how far the element's background extends."
+categories = ["background"]
+types = []
+support = false
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Backgrounds and Borders Module Level 3"
+url = "https://www.w3.org/TR/css-backgrounds-3/"
+
+[[inline_types]]
+name = "background-clip"
+description = "A background clip keyword, such as `border-box` or `content-box`."
+
+[[inline_types.values]]
+syntax = "border-box"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "padding-box"
+support = "not-yet"
+
+[[inline_types.values]]
+syntax = "content-box"
+support = "not-yet"

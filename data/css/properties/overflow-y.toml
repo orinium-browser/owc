@@ -1,0 +1,11 @@
+name = "overflow-y"
+description = "Sets what happens when content overflows an element vertically."
+categories = ["layout"]
+types = ["overflow"]
+support = true
+
+rev = "4afaba6afb5bf7747e63fd444cdd20b149e8aef3"
+
+[[specifications]]
+name = "CSS Overflow Module Level 3"
+url = "https://www.w3.org/TR/css-overflow-3/"
